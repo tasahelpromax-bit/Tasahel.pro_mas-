@@ -80,8 +80,21 @@ async function deleteProduct(id){if(!confirm('هل تريد إخفاء هذا ا
 async function adminCustomers(){
   try {
     const customers=await request('/admin/customers');
-    $('adminContent').innerHTML='<h3>عملاء المتجر</h3>'+(customers.map(c=>'<div class="row"><span><b>'+esc(c.customer_name)+'</b><br><small class="muted">'+esc(c.phone)+' • '+esc(c.address)+'</small><br><small class="muted">الطلبات: '+esc(c.orders_count)+' • آخر طلب: '+(c.last_order?new Date(c.last_order).toLocaleDateString('ar'):'—')+'</small><br><small class="muted">إجمالي المشتريات: '+esc(c.total_sdg)+' جنيه / '+esc(c.total_usd)+' دولار</small></span></div>').join('')||'<p class="muted">لا يوجد عملاء مسجلون حتى الآن.</p>');
+    window.adminCustomerRows=customers;
+    $('adminContent').innerHTML='<h3>عملاء المتجر ('+customers.length+')</h3><input id="customerSearch" class="field" placeholder="ابحث بالاسم أو رقم الهاتف..." oninput="filterAdminCustomers()" style="margin:12px 0"><div id="customerList"></div>';
+    filterAdminCustomers();
   } catch(e) { alert(e.message); }
+}
+function filterAdminCustomers(){
+  const q=String($('customerSearch')?.value||'').trim().toLowerCase();
+  const rows=(window.adminCustomerRows||[]).filter(c=>String(c.customer_name||'').toLowerCase().includes(q)||String(c.phone||'').toLowerCase().includes(q));
+  $('customerList').innerHTML=rows.map(c=>'<div class="row"><span><b>'+esc(c.customer_name)+'</b><br><small class="muted">'+esc(c.phone)+' • '+esc(c.address)+'</small><br><small class="muted">الطلبات: '+esc(c.orders_count)+' • آخر طلب: '+(c.last_order?new Date(c.last_order).toLocaleDateString('ar'):'—')+'</small><br><small class="muted">إجمالي المشتريات: '+esc(c.total_sdg)+' جنيه / '+esc(c.total_usd)+' دولار</small></span><button class="soft" onclick="customerOrderHistory('+JSON.stringify(String(c.phone))+')">طلبات العميل</button></div>').join('')||'<p class="muted">لا توجد نتائج مطابقة.</p>';
+}
+async function customerOrderHistory(phone){
+  try{
+    const orders=await request('/admin/customers/'+encodeURIComponent(phone)+'/orders');
+    $('adminContent').innerHTML='<button class="soft" onclick="adminCustomers()">رجوع إلى العملاء</button><h3>طلبات العميل: '+esc(phone)+'</h3>'+(orders.map(o=>'<div class="row"><span><b>طلب #'+esc(o.id)+'</b><br><small class="muted">'+new Date(o.created_at).toLocaleString('ar')+' • '+esc(o.status)+'</small><br><small class="muted">الإجمالي: '+esc(o.total)+' '+esc(o.currency)+'</small></span><button class="soft" onclick="orderDetails('+Number(o.id)+')">التفاصيل</button></div>').join('')||'<p class="muted">لا توجد طلبات لهذا العميل.</p>');
+  }catch(e){alert(e.message)}
 }
 async function adminOrders(){try{const orders=await request('/admin/orders');$('adminContent').innerHTML='<div class="section-head"><h3>طلبات العملاء ('+orders.length+')</h3><button class="soft" onclick="adminOrders()">↻ تحديث الطلبات</button></div>'+(orders.map(o=>'<div class="row"><span><b>طلب #'+esc(o.id)+' — '+esc(o.customer_name)+'</b><br><small class="muted">'+esc(o.phone)+' • '+new Date(o.created_at).toLocaleString('ar')+'</small><br><small class="muted">الحالة: '+esc(o.status)+' • الإجمالي: '+esc(o.total)+' '+esc(o.currency)+'</small></span><button class="soft" onclick="orderDetails('+Number(o.id)+')">التفاصيل وتحديث الحالة</button></div>').join('')||'<p class="muted">لا توجد طلبات حتى الآن.</p>')}catch(e){alert(e.message)}}
 async function orderDetails(id){try{const orders=await request('/admin/orders');const o=orders.find(x=>Number(x.id)===id);if(!o)return;$('adminContent').innerHTML='<h3>تفاصيل الطلب #'+o.id+'</h3><p>العميل: '+esc(o.customer_name)+' — '+esc(o.phone)+'</p><p>العنوان: '+esc(o.address)+'</p><p>المنتجات: '+(o.items||[]).map(x=>esc(x.name)+' × '+x.qty).join('، ')+'</p><p>الإجمالي: '+esc(o.total)+' '+esc(o.currency)+'</p><p>طريقة الدفع: '+esc(o.payment_method)+'</p><label>حالة الطلب<select class="field" id="orderStatus"><option>جديد</option><option>قيد التجهيز</option><option>تم التسليم</option><option>ملغي</option></select></label><button class="primary" style="margin-top:10px" onclick="updateOrder('+id+')">حفظ الحالة</button>';$('orderStatus').value=o.status}catch(e){alert(e.message)}}
