@@ -57,7 +57,7 @@ async function trackOrder(e){
   }catch(err){result.innerHTML='<div class="error">'+esc(err.message)+'</div>'}
 }
 async function adminLogin(){const password=prompt('أدخل كلمة مرور الإدارة');if(password===null)return;try{const d=await request('/admin/login',{method:'POST',body:JSON.stringify({password})});adminToken=d.token;adminPanel()}catch(e){alert(e.message)}}
-async function adminPanel(){try{const [orders,allProducts]=await Promise.all([request('/admin/orders'),request('/products')]);openModal('لوحة إدارة المتجر','<div class="stats"><div><strong>'+allProducts.length+'</strong><span class="muted">المنتجات</span></div><div><strong>'+orders.length+'</strong><span class="muted">الطلبات</span></div><div><strong>'+orders.filter(o=>o.status==='جديد').length+'</strong><span class="muted">طلبات جديدة</span></div></div><div class="tabs"><button class="primary" onclick="productForm()">إضافة منتج</button><button class="soft" onclick="adminProducts()">المنتجات</button><button class="soft" onclick="adminOrders()">الطلبات</button><button class="soft" onclick="adminCustomers()">العملاء</button><button class="soft" onclick="settingsForm()">الإعدادات</button></div><div id="adminContent"></div>')}catch(e){adminToken='';alert(e.message)}}
+async function adminPanel(){try{const [orders,allProducts]=await Promise.all([request('/admin/orders'),request('/products')]);openModal('لوحة إدارة المتجر','<div class="stats"><div><strong>'+allProducts.length+'</strong><span class="muted">المنتجات</span></div><div><strong>'+orders.length+'</strong><span class="muted">الطلبات</span></div><div><strong>'+orders.filter(o=>o.status==='جديد').length+'</strong><span class="muted">طلبات جديدة</span></div></div><div class="tabs"><button class="primary" onclick="productForm()">إضافة منتج</button><button class="soft" onclick="adminProducts()">المنتجات</button><button class="soft" onclick="adminOrders()">الطلبات</button><button class="soft" onclick="adminCustomers()">العملاء</button><button class="soft" onclick="settingsForm()">الإعدادات</button><button class="soft" onclick="adminReports()">التقارير</button></div><div id="adminContent"></div>')}catch(e){adminToken='';alert(e.message)}}
 function productForm(){$('adminContent').innerHTML='<h3>إضافة منتج</h3><form class="form" onsubmit="saveProduct(event)"><label>اسم المنتج<input class="field" name="name" required></label><label>القسم<select class="field" name="category"><option>إلكترونيات</option><option>ملابس</option><option>منزل</option><option>خدمات</option><option>أخرى</option></select></label><label>السعر بالجنيه السوداني<input class="field" name="sdg" type="number" min="0" step=".01" required></label><label>السعر بالدولار<input class="field" name="usd" type="number" min="0" step=".01" required></label><label>رابط صورة المنتج<input class="field" name="image_url" type="url" placeholder="https://..."></label><label>رمز بديل<input class="field" name="emoji" value="📦"></label><button class="primary full">حفظ المنتج</button></form>'}
 async function saveProduct(e){e.preventDefault();const f=new FormData(e.target);try{await request('/admin/products',{method:'POST',body:JSON.stringify({name:f.get('name'),category:f.get('category'),price_sdg:Number(f.get('sdg')),price_usd:Number(f.get('usd')),emoji:f.get('emoji'),image_url:f.get('image_url')})});products=await request('/products');renderProducts();productForm();$('adminContent').insertAdjacentHTML('afterbegin','<div class="success">تم حفظ المنتج.</div>')}catch(err){alert(err.message)}}
 async function adminProducts(){try{const list=await request('/products');$('adminContent').innerHTML='<h3>المنتجات</h3>'+(list.map(p=>'<div class="row"><span>'+esc(p.name)+'<br><small class="muted">'+money(p.price_sdg)+'</small></span><button class="soft" onclick="editProduct('+p.id+')">تعديل</button><button class="soft" onclick="deleteProduct('+p.id+')">إخفاء</button></div>').join('')||'لا توجد منتجات.')}catch(e){alert(e.message)}}
@@ -87,5 +87,40 @@ async function orderDetails(id){try{const orders=await request('/admin/orders');
 async function updateOrder(id){try{await request('/admin/orders/'+id,{method:'PATCH',body:JSON.stringify({status:$('orderStatus').value})});adminOrders()}catch(e){alert(e.message)}}
 async function settingsForm(){try{settings=await request('/settings')}catch{}$('adminContent').innerHTML='<h3>إعدادات المتجر</h3><form class="form" onsubmit="saveSettings(event)"><label class="full">رقم حساب بنكك / بيانات التحويل<input class="field" name="bankak" value="'+esc(settings.bankak||'')+'"></label><label class="full">هاتف التواصل<input class="field" name="phone" value="'+esc(settings.phone||'')+'"></label><button class="primary full">حفظ الإعدادات</button></form><div class="notice">تُحفظ الإعدادات على الخادم لتظهر للعملاء.</div>'}
 async function saveSettings(e){e.preventDefault();const f=new FormData(e.target);try{await request('/admin/settings',{method:'PUT',body:JSON.stringify({bankak:f.get('bankak'),phone:f.get('phone')})});settings=await request('/settings');$('adminContent').insertAdjacentHTML('afterbegin','<div class="success">تم حفظ الإعدادات.</div>')}catch(err){alert(err.message)}}
+
+let reportOrders=[];
+function fmtReport(n){return new Intl.NumberFormat('ar',{maximumFractionDigits:2}).format(Number(n)||0)}
+async function adminReports(){
+  try{
+    reportOrders=await request('/admin/orders');
+    const delivered=reportOrders.filter(o=>o.status==='تم التسليم');
+    const sum=(rows,c)=>rows.filter(o=>o.currency===c).reduce((a,o)=>a+Number(o.total||0),0);
+    const counts=['جديد','قيد التجهيز','تم التسليم','ملغي'].map(s=>({status:s,count:reportOrders.filter(o=>o.status===s).length}));
+    const months={};
+    delivered.forEach(o=>{
+      const d=new Date(o.created_at),key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+      if(!months[key])months[key]={sdg:0,usd:0,count:0};
+      months[key][o.currency==='USD'?'usd':'sdg']+=Number(o.total||0);months[key].count++;
+    });
+    const monthRows=Object.keys(months).sort().reverse().map(k=>'<tr><td>'+esc(k)+'</td><td>'+fmtReport(months[k].count)+'</td><td>'+fmtReport(months[k].sdg)+' جنيه</td><td>'+fmtReport(months[k].usd)+' دولار</td></tr>').join('');
+    const statusRows=counts.map(x=>'<div class="row"><span>'+x.status+'</span><b>'+x.count+'</b></div>').join('');
+    $('adminContent').innerHTML=
+      '<h3>تقارير المبيعات والإحصائيات</h3>'+
+      '<div class="notice">تعرض هذه الصفحة آخر '+reportOrders.length+' طلب كحد أقصى، وفق البيانات المسجلة في المتجر. المبيعات المحققة محسوبة للطلبات التي حالتها «تم التسليم» فقط.</div>'+
+      '<div class="stats"><div><strong>'+reportOrders.length+'</strong><span class="muted">الطلبات المسجلة</span></div><div><strong>'+delivered.length+'</strong><span class="muted">طلبات تم تسليمها</span></div><div><strong>'+reportOrders.filter(o=>o.status==='جديد').length+'</strong><span class="muted">طلبات جديدة</span></div></div>'+
+      '<h3>المبيعات المسلّمة حسب العملة</h3><div class="stats"><div><strong>'+fmtReport(sum(delivered,'SDG'))+'</strong><span class="muted">جنيه سوداني</span></div><div><strong>'+fmtReport(sum(delivered,'USD'))+'</strong><span class="muted">دولار أمريكي</span></div><div><strong>'+reportOrders.filter(o=>o.status==='ملغي').length+'</strong><span class="muted">طلبات ملغاة</span></div></div>'+
+      '<h3>حالة الطلبات</h3>'+statusRows+
+      '<h3>المبيعات الشهرية للطلبات المسلّمة</h3>'+
+      (monthRows?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:right"><thead><tr><th>الشهر</th><th>عدد الطلبات</th><th>بالجنيه</th><th>بالدولار</th></tr></thead><tbody>'+monthRows+'</tbody></table></div>':'<p class="muted">لا توجد طلبات تم تسليمها حتى الآن.</p>')+
+      '<p class="notice">الأرباح الصافية غير محسوبة حالياً؛ لأن النظام لا يسجل تكلفة شراء المنتجات أو المصروفات. يلزم إضافة هذه البيانات قبل عرض أرباح دقيقة.</p>'+
+      '<button class="primary" onclick="downloadSalesReport()">تنزيل تقرير CSV</button>';
+  }catch(e){$('adminContent').innerHTML='<div class="error">'+esc(e.message)+'</div>'}
+}
+function downloadSalesReport(){
+  const rows=[['رقم الطلب','العميل','الهاتف','الحالة','التاريخ','العملة','الإجمالي']];
+  reportOrders.forEach(o=>rows.push([o.id,o.customer_name,o.phone,o.status,o.created_at,o.currency,o.total]));
+  const csv='\\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+  const link=document.createElement('a');link.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);link.download='tasahel-sales-report.csv';link.click();
+}
 $('year').textContent=new Date().getFullYear();loadStore();updateCount();
 </script></body></html>
