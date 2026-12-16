@@ -2,7 +2,7 @@ const express = require('express');
 const path = require('path');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
-const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { Pool } = require('pg');
 
@@ -17,7 +17,7 @@ const pool = new Pool({
   ssl: process.env.DATABASE_URL && process.env.DATABASE_URL.includes('localhost') ? false : { rejectUnauthorized: false }
 });
 const JWT_SECRET = process.env.JWT_SECRET;
-const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 
 async function initDb() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
@@ -89,9 +89,10 @@ app.post('/api/orders', async (req,res) => {
   finally { client.release(); }
 });
 app.post('/api/admin/login', async (req,res) => {
-  if (!ADMIN_PASSWORD_HASH) return res.status(503).json({error:'لم يتم إعداد كلمة مرور الإدارة على الخادم بعد'});
+  if (!ADMIN_PASSWORD) return res.status(503).json({error:'لم يتم إعداد كلمة مرور الإدارة على الخادم بعد'});
   const password=String(req.body?.password || '');
-  if (!(await bcrypt.compare(password,ADMIN_PASSWORD_HASH))) return res.status(401).json({error:'كلمة المرور غير صحيحة'});
+  const supplied=Buffer.from(password), expected=Buffer.from(ADMIN_PASSWORD);
+  if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied,expected)) return res.status(401).json({error:'كلمة المرور غير صحيحة'});
   const token=jwt.sign({role:'admin'},JWT_SECRET,{expiresIn:'8h'});
   res.json({token,expiresIn:28800});
 });
