@@ -90,6 +90,20 @@ app.post('/api/orders', async (req,res) => {
   } catch (e) { await client.query('ROLLBACK'); res.status(400).json({error:e.message==='أحد المنتجات لم يعد متاحاً'?e.message:'تعذر تسجيل الطلب'}); }
   finally { client.release(); }
 });
+app.get('/api/orders/:id/track', async (req,res) => {
+  const id=Number(req.params.id), phone=cleanText(req.query.phone,40);
+  if (!Number.isSafeInteger(id) || id<1 || !phone) return res.status(400).json({error:'أدخل رقم الطلب ورقم الهاتف'});
+  try {
+    const {rows}=await pool.query(
+      'SELECT id,customer_name,phone,status,total,currency,created_at,items FROM orders WHERE id=$1 AND phone=$2',
+      [id,phone]
+    );
+    if (!rows.length) return res.status(404).json({error:'لم نعثر على طلب بهذه البيانات'});
+    const order=rows[0];
+    res.set('Cache-Control','no-store');
+    res.json({id:order.id,customer_name:order.customer_name,status:order.status,total:order.total,currency:order.currency,created_at:order.created_at,items:order.items});
+  } catch (_) { res.status(500).json({error:'تعذر الاستعلام عن الطلب حالياً'}); }
+});
 app.post('/api/admin/login', async (req,res) => {
   if (!ADMIN_PASSWORD) return res.status(503).json({error:'لم يتم إعداد كلمة مرور الإدارة على الخادم بعد'});
   const password=String(req.body?.password || '');
