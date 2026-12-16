@@ -26,7 +26,7 @@ async function initDb() {
     CREATE TABLE IF NOT EXISTS products (
       id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'أخرى',
       price_sdg NUMERIC(14,2) NOT NULL DEFAULT 0, price_usd NUMERIC(14,2) NOT NULL DEFAULT 0,
-      emoji TEXT NOT NULL DEFAULT '📦', active BOOLEAN NOT NULL DEFAULT TRUE,
+      emoji TEXT NOT NULL DEFAULT '📦', image_url TEXT NOT NULL DEFAULT '', active BOOLEAN NOT NULL DEFAULT TRUE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE TABLE IF NOT EXISTS orders (
@@ -40,6 +40,7 @@ async function initDb() {
       key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT ''
     );
   `);
+  await pool.query("ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT ''");
 }
 
 function adminOnly(req,res,next) {
@@ -51,6 +52,7 @@ function adminOnly(req,res,next) {
   } catch (_) { res.status(401).json({ error:'يلزم تسجيل دخول الإدارة' }); }
 }
 function cleanText(v,max=300) { return String(v ?? '').trim().slice(0,max); }
+function cleanImageUrl(v) { const value=cleanText(v,1000); return /^https?:\/\//i.test(value) ? value : ''; }
 
 app.get('/api/health', async (_req,res) => {
   try { await pool.query('SELECT 1'); res.json({ok:true,database:'connected'}); }
@@ -58,7 +60,7 @@ app.get('/api/health', async (_req,res) => {
 });
 app.get('/api/products', async (_req,res) => {
   try {
-    const { rows } = await pool.query('SELECT id,name,category,price_sdg,price_usd,emoji FROM products WHERE active=TRUE ORDER BY created_at DESC');
+    const { rows } = await pool.query('SELECT id,name,category,price_sdg,price_usd,emoji,image_url FROM products WHERE active=TRUE ORDER BY created_at DESC');
     res.json(rows);
   } catch (_) { res.status(500).json({error:'تعذر تحميل المنتجات'}); }
 });
@@ -131,7 +133,7 @@ app.post('/api/admin/products',adminOnly,async (req,res)=>{
   const b=req.body||{},name=cleanText(b.name,160);
   const sdg=Number(b.price_sdg),usd=Number(b.price_usd);
   if(!name||!Number.isFinite(sdg)||sdg<0||!Number.isFinite(usd)||usd<0) return res.status(400).json({error:'تحقق من اسم المنتج والأسعار'});
-  try { const r=await pool.query('INSERT INTO products(name,category,price_sdg,price_usd,emoji) VALUES($1,$2,$3,$4,$5) RETURNING *',[name,cleanText(b.category,80)||'أخرى',sdg,usd,cleanText(b.emoji,12)||'📦']); res.status(201).json(r.rows[0]); }
+  try { const r=await pool.query('INSERT INTO products(name,category,price_sdg,price_usd,emoji,image_url) VALUES($1,$2,$3,$4,$5,$6) RETURNING *',[name,cleanText(b.category,80)||'أخرى',sdg,usd,cleanText(b.emoji,12)||'📦',cleanImageUrl(b.image_url)]); res.status(201).json(r.rows[0]); }
   catch (_) { res.status(500).json({error:'تعذر حفظ المنتج'}); }
 });
 app.put('/api/admin/products/:id',adminOnly,async(req,res)=>{
@@ -140,8 +142,8 @@ app.put('/api/admin/products/:id',adminOnly,async(req,res)=>{
   if(!name||!Number.isFinite(sdg)||sdg<0||!Number.isFinite(usd)||usd<0) return res.status(400).json({error:'تحقق من اسم المنتج والأسعار'});
   try {
     const r=await pool.query(
-      'UPDATE products SET name=$1,category=$2,price_sdg=$3,price_usd=$4,emoji=$5 WHERE id=$6 AND active=TRUE RETURNING *',
-      [name,cleanText(b.category,80)||'أخرى',sdg,usd,cleanText(b.emoji,12)||'📦',req.params.id]
+      'UPDATE products SET name=$1,category=$2,price_sdg=$3,price_usd=$4,emoji=$5,image_url=$6 WHERE id=$7 AND active=TRUE RETURNING *',
+      [name,cleanText(b.category,80)||'أخرى',sdg,usd,cleanText(b.emoji,12)||'📦',cleanImageUrl(b.image_url),req.params.id]
     );
     if(!r.rowCount)return res.status(404).json({error:'المنتج غير موجود'});
     res.json(r.rows[0]);
