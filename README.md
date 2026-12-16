@@ -1,17 +1,30 @@
 # Tasahel Pro Max
 
-واجهة متجر إلكتروني عربية متجاوبة.
+Arabic-first responsive storefront.
 
-## الموجود حالياً
-- عرض المنتجات والبحث والتصنيفات.
-- سلة مشتريات وإنشاء طلب.
-- لوحة إدارة محلية لإدارة المنتجات والطلبات.
-- اختيار العملة وعرض تعليمات التحويل عبر بنكك.
+## Current architecture
+- Node.js + Express server
+- PostgreSQL database (products, orders, store settings)
+- Server-side price verification when orders are submitted
+- Admin API protected by a signed 8-hour token
+- Helmet security headers and API rate limiting
 
-## التشغيل والنشر
-هذا المشروع حالياً صفحة ثابتة (`index.html`). يمكن نشره كـ Static Site على Render مع مجلد النشر `.` ولا يحتاج Build Command.
+## Render deployment
+Create a **Web Service** connected to this repository:
+- Build command: `npm install`
+- Start command: `npm start`
+- Runtime: Node 20 or newer
 
-## تنبيه مهم قبل الاستخدام الفعلي
-المنتجات والطلبات والإعدادات تحفظ في `localStorage` داخل المتصفح فقط. لذلك لا تتزامن بين الأجهزة ولا تصل تلقائياً إلى صاحب المتجر. رمز الإدارة المحلي ليس حماية خادمية. كذلك الدفع عبر بنكك حالياً تعليمات تحويل يدوية، وليس تكاملاً إلكترونياً مباشراً.
+Create a managed PostgreSQL database on Render and add these environment variables to the Web Service:
+- `DATABASE_URL`: Internal Database URL from the Render PostgreSQL instance
+- `JWT_SECRET`: long random secret (at least 32 characters)
+- `ADMIN_PASSWORD_HASH`: bcrypt hash of the admin password
 
-لتحويله إلى متجر إنتاجي متعدد العملاء والأجهزة، يلزم إضافة خادم API وقاعدة بيانات وتسجيل دخول آمن، ثم ربط آلية تأكيد الدفع المناسبة.
+Generate a password hash locally with:
+```bash
+node -e "require('bcryptjs').hash('YOUR-STRONG-PASSWORD',12).then(console.log)"
+```
+Never commit real passwords, tokens, or database URLs.
+
+## Important
+The API foundation is added, but the current browser interface still needs to be connected to these endpoints before customer orders and admin changes use the shared database. Bankak is manual transfer instructions only; this does not claim direct Bankak payment integration. No live exchange rate is assumed.
