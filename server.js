@@ -138,6 +138,17 @@ app.get('/api/admin/customers',adminOnly,async (_req,res)=>{
     res.json(rows);
   } catch (_) { res.status(500).json({error:'تعذر تحميل العملاء'}); }
 });
+app.get('/api/admin/customers/:phone/orders',adminOnly,async(req,res)=>{
+  const phone=cleanText(req.params.phone,40);
+  try {
+    const {rows}=await pool.query(
+      'SELECT id,customer_name,phone,address,currency,payment_method,items,total,status,created_at FROM orders WHERE phone=$1 ORDER BY created_at DESC LIMIT 200',
+      [phone]
+    );
+    res.set('Cache-Control','no-store');
+    res.json(rows);
+  } catch (_) { res.status(500).json({error:'تعذر تحميل طلبات العميل'}); }
+});
 app.patch('/api/admin/orders/:id',adminOnly,async (req,res)=>{
   const status=cleanText(req.body?.status,40);
   if (!['جديد','قيد التجهيز','تم التسليم','ملغي'].includes(status)) return res.status(400).json({error:'حالة غير صالحة'});
