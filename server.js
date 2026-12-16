@@ -1,0 +1,131 @@
+const express = require('express');
+const path = require('path');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const { Pool } = require('pg');
+
+const app = express();
+app.disable('x-powered-by');
+app.use(helmet({ contentSecurityPolicy: false }));
+app.use(express.json({ limit: '200kb' }));
+app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, limit: 180, standardHeaders: 'draft-7', legacyHeaders: false }));
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_URL && process.env.DATABASE_URL.includes('localhost') ? false : { rejectUnauthorized: false }
+});
+const JWT_SECRET = process.env.JWT_SECRET;
+const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH;
+
+async function initDb() {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
+  if (!JWT_SECRET || JWT_SECRET.length < 32) throw new Error('Set JWT_SECRET to a random secret of at least 32 characters');
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS products (
+      id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'أخرى',
+      price_sdg NUMERIC(14,2) NOT NULL DEFAULT 0, price_usd NUMERIC(14,2) NOT NULL DEFAULT 0,
+      emoji TEXT NOT NULL DEFAULT '📦', active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS orders (
+      id BIGSERIAL PRIMARY KEY, customer_name TEXT NOT NULL, phone TEXT NOT NULL,
+      address TEXT NOT NULL, currency TEXT NOT NULL CHECK (currency IN ('SDG','USD')),
+      payment_method TEXT NOT NULL DEFAULT 'بنكك', notes TEXT NOT NULL DEFAULT '',
+      items JSONB NOT NULL, total NUMERIC(14,2) NOT NULL, status TEXT NOT NULL DEFAULT 'جديد',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS store_settings (
+      key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT ''
+    );
+  `);
+}
+
+function adminOnly(req,res,next) {
+  const token = (req.headers.authorization || '').replace(/^Bearer\s+/i,'');
+  try {
+    const payload = jwt.verify(token, JWT_SECRET);
+    if (payload.role !== 'admin') throw new Error('role');
+    next();
+  } catch (_) { res.status(401).json({ error:'يلزم تسجيل دخول الإدارة' }); }
+}
+function cleanText(v,max=300) { return String(v ?? '').trim().slice(0,max); }
+
+app.get('/api/health', async (_req,res) => {
+  try { await pool.query('SELECT 1'); res.json({ok:true,database:'connected'}); }
+  catch (_) { res.status(503).json({ok:false,database:'unavailable'}); }
+});
+app.get('/api/products', async (_req,res) => {
+  try {
+    const { rows } = await pool.query('SELECT id,name,category,price_sdg,price_usd,emoji FROM products WHERE active=TRUE ORDER BY created_at DESC');
+    res.json(rows);
+  } catch (_) { res.status(500).json({error:'تعذر تحميل المنتجات'}); }
+});
+app.post('/api/orders', async (req,res) => {
+  const b=req.body || {};
+  const name=cleanText(b.name,120), phone=cleanText(b.phone,40), address=cleanText(b.address,500);
+  const currency=b.currency === 'USD' ? 'USD' : 'SDG';
+  if (!name || !phone || !address || !Array.isArray(b.items) || !b.items.length || b.items.length>50) return res.status(400).json({error:'بيانات الطلب غير مكتملة'});
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    let total=0; const verified=[];
+    for (const item of b.items) {
+      const id=Number(item.id), qty=Math.max(1,Math.min(99,Number(item.qty)||1));
+      if (!Number.isSafeInteger(id)) throw new Error('منتج غير صالح');
+      const p=await client.query('SELECT id,name,price_sdg,price_usd FROM products WHERE id=$1 AND active=TRUE FOR SHARE',[id]);
+      if (!p.rowCount) throw new Error('أحد المنتجات لم يعد متاحاً');
+      const row=p.rows[0], price=Number(currency==='USD'?row.price_usd:row.price_sdg);
+      total += price*qty; verified.push({id:row.id,name:row.name,qty,unit_price:price});
+    }
+    const result=await client.query(
+      'INSERT INTO orders(customer_name,phone,address,currency,payment_method,notes,items,total) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,status,created_at,total,currency',
+      [name,phone,address,currency,cleanText(b.payment,60)||'بنكك',cleanText(b.notes,1000),JSON.stringify(verified),total]
+    );
+    await client.query('COMMIT');
+    res.status(201).json({message:'تم استلام طلبك',order:result.rows[0]});
+  } catch (e) { await client.query('ROLLBACK'); res.status(400).json({error:e.message==='أحد المنتجات لم يعد متاحاً'?e.message:'تعذر تسجيل الطلب'}); }
+  finally { client.release(); }
+});
+app.post('/api/admin/login', async (req,res) => {
+  if (!ADMIN_PASSWORD_HASH) return res.status(503).json({error:'لم يتم إعداد كلمة مرور الإدارة على الخادم بعد'});
+  const password=String(req.body?.password || '');
+  if (!(await bcrypt.compare(password,ADMIN_PASSWORD_HASH))) return res.status(401).json({error:'كلمة المرور غير صحيحة'});
+  const token=jwt.sign({role:'admin'},JWT_SECRET,{expiresIn:'8h'});
+  res.json({token,expiresIn:28800});
+});
+app.get('/api/admin/orders',adminOnly,async (_req,res)=>{
+  try { const {rows}=await pool.query('SELECT * FROM orders ORDER BY created_at DESC LIMIT 500'); res.json(rows); }
+  catch (_) { res.status(500).json({error:'تعذر تحميل الطلبات'}); }
+});
+app.patch('/api/admin/orders/:id',adminOnly,async (req,res)=>{
+  const status=cleanText(req.body?.status,40);
+  if (!['جديد','قيد التجهيز','تم التسليم','ملغي'].includes(status)) return res.status(400).json({error:'حالة غير صالحة'});
+  try { const r=await pool.query('UPDATE orders SET status=$1 WHERE id=$2 RETURNING id,status',[status,req.params.id]); if(!r.rowCount)return res.status(404).json({error:'الطلب غير موجود'}); res.json(r.rows[0]); }
+  catch (_) { res.status(500).json({error:'تعذر تحديث الطلب'}); }
+});
+app.post('/api/admin/products',adminOnly,async (req,res)=>{
+  const b=req.body||{},name=cleanText(b.name,160);
+  const sdg=Number(b.price_sdg),usd=Number(b.price_usd);
+  if(!name||!Number.isFinite(sdg)||sdg<0||!Number.isFinite(usd)||usd<0) return res.status(400).json({error:'تحقق من اسم المنتج والأسعار'});
+  try { const r=await pool.query('INSERT INTO products(name,category,price_sdg,price_usd,emoji) VALUES($1,$2,$3,$4,$5) RETURNING *',[name,cleanText(b.category,80)||'أخرى',sdg,usd,cleanText(b.emoji,12)||'📦']); res.status(201).json(r.rows[0]); }
+  catch (_) { res.status(500).json({error:'تعذر حفظ المنتج'}); }
+});
+app.delete('/api/admin/products/:id',adminOnly,async(req,res)=>{
+  try { const r=await pool.query('UPDATE products SET active=FALSE WHERE id=$1 RETURNING id',[req.params.id]); if(!r.rowCount)return res.status(404).json({error:'المنتج غير موجود'}); res.json({ok:true}); }
+  catch (_) { res.status(500).json({error:'تعذر حذف المنتج'}); }
+});
+app.get('/api/settings',async(_req,res)=>{
+  try { const {rows}=await pool.query("SELECT key,value FROM store_settings WHERE key IN ('bankak','phone')"); res.json(Object.fromEntries(rows.map(x=>[x.key,x.value]))); }
+  catch (_) { res.status(500).json({error:'تعذر تحميل إعدادات المتجر'}); }
+});
+app.put('/api/admin/settings',adminOnly,async(req,res)=>{
+  for(const key of ['bankak','phone']) await pool.query('INSERT INTO store_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value',[key,cleanText(req.body?.[key],120)]);
+  res.json({ok:true});
+});
+
+app.use(express.static(path.join(__dirname)));
+app.get('*',(_req,res)=>res.sendFile(path.join(__dirname,'index.html')));
+const port=process.env.PORT||3000;
+initDb().then(()=>app.listen(port,()=>console.log('Tasahel Pro Max listening on '+port))).catch(e=>{console.error(e.message);process.exit(1);});
