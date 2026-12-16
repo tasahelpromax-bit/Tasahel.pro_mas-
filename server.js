@@ -104,7 +104,8 @@ app.get('/api/orders/:id/track', async (req,res) => {
     res.json({id:order.id,customer_name:order.customer_name,status:order.status,total:order.total,currency:order.currency,created_at:order.created_at,items:order.items});
   } catch (_) { res.status(500).json({error:'تعذر الاستعلام عن الطلب حالياً'}); }
 });
-app.post('/api/admin/login', async (req,res) => {
+const adminLoginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مجدداً.' } });
+app.post('/api/admin/login', adminLoginLimiter, async (req,res) => {
   if (!ADMIN_PASSWORD) return res.status(503).json({error:'لم يتم إعداد كلمة مرور الإدارة على الخادم بعد'});
   const password=String(req.body?.password || '');
   const supplied=Buffer.from(password), expected=Buffer.from(ADMIN_PASSWORD);
