@@ -9,7 +9,7 @@ const { Pool } = require('pg');
 const app = express();
 app.disable('x-powered-by');
 app.use(helmet({ contentSecurityPolicy: false }));
-app.use(express.json({ limit: '200kb' }));
+app.use(express.json({ limit: '2mb' }));
 app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, limit: 180, standardHeaders: 'draft-7', legacyHeaders: false }));
 
 const pool = new Pool({
@@ -52,7 +52,7 @@ function adminOnly(req,res,next) {
   } catch (_) { res.status(401).json({ error:'يلزم تسجيل دخول الإدارة' }); }
 }
 function cleanText(v,max=300) { return String(v ?? '').trim().slice(0,max); }
-function cleanImageUrl(v) { const value=cleanText(v,1000); return /^https?:\/\//i.test(value) ? value : ''; }
+function cleanImageUrl(v) { const value=String(v ?? '').trim(); if (/^https?:\/\//i.test(value)) return value.slice(0,1000); if (value.length <= 1600000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(value)) return value; return ''; }
 
 app.get('/api/health', async (_req,res) => {
   try { await pool.query('SELECT 1'); res.json({ok:true,database:'connected'}); }
