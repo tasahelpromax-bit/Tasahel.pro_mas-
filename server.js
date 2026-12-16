@@ -100,6 +100,27 @@ app.get('/api/admin/orders',adminOnly,async (_req,res)=>{
   try { const {rows}=await pool.query('SELECT * FROM orders ORDER BY created_at DESC LIMIT 500'); res.json(rows); }
   catch (_) { res.status(500).json({error:'تعذر تحميل الطلبات'}); }
 });
+app.get('/api/admin/customers',adminOnly,async (_req,res)=>{
+  try {
+    const {rows}=await pool.query(`
+      SELECT latest.customer_name, latest.phone, latest.address,
+        stats.orders_count, stats.total_sdg, stats.total_usd, stats.last_order
+      FROM (
+        SELECT DISTINCT ON (phone) customer_name, phone, address
+        FROM orders ORDER BY phone, created_at DESC
+      ) latest
+      JOIN (
+        SELECT phone, COUNT(*)::int AS orders_count,
+          COALESCE(SUM(total) FILTER (WHERE currency='SDG'),0) AS total_sdg,
+          COALESCE(SUM(total) FILTER (WHERE currency='USD'),0) AS total_usd,
+          MAX(created_at) AS last_order
+        FROM orders GROUP BY phone
+      ) stats USING (phone)
+      ORDER BY stats.last_order DESC LIMIT 500
+    `);
+    res.json(rows);
+  } catch (_) { res.status(500).json({error:'تعذر تحميل العملاء'}); }
+});
 app.patch('/api/admin/orders/:id',adminOnly,async (req,res)=>{
   const status=cleanText(req.body?.status,40);
   if (!['جديد','قيد التجهيز','تم التسليم','ملغي'].includes(status)) return res.status(400).json({error:'حالة غير صالحة'});
