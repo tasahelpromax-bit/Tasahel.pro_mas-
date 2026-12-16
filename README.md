@@ -18,12 +18,8 @@ Create a **Web Service** connected to this repository:
 Create a managed PostgreSQL database on Render and add these environment variables to the Web Service:
 - `DATABASE_URL`: Internal Database URL from the Render PostgreSQL instance
 - `JWT_SECRET`: long random secret (at least 32 characters)
-- `ADMIN_PASSWORD_HASH`: bcrypt hash of the admin password
+- `ADMIN_PASSWORD`: a strong admin password stored as a private Render environment variable
 
-Generate a password hash locally with:
-```bash
-node -e "require('bcryptjs').hash('YOUR-STRONG-PASSWORD',12).then(console.log)"
-```
 Never commit real passwords, tokens, or database URLs.
 
 ## Important
