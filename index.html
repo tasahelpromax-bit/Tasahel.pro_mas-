@@ -102,7 +102,7 @@ async function adminCustomers(){
 function filterAdminCustomers(){
   const q=String($('customerSearch')?.value||'').trim().toLowerCase();
   const rows=(window.adminCustomerRows||[]).filter(c=>String(c.customer_name||'').toLowerCase().includes(q)||String(c.phone||'').toLowerCase().includes(q));
-  $('customerList').innerHTML=((window.visibleAdminCustomers=rows),rows.map((c,i)=>'<div class="row"><span><b>'+esc(c.customer_name)+'</b><br><small class="muted">'+esc(c.phone)+' • '+esc(c.address)+'</small><br><small class="muted">الطلبات: '+esc(c.orders_count)+' • آخر طلب: '+(c.last_order?new Date(c.last_order).toLocaleDateString('ar'):'—')+'</small><br><small class="muted">إجمالي المشتريات: '+esc(c.total_sdg)+' جنيه / '+esc(c.total_usd)+' دولار</small></span><button class="soft" onclick="customerOrderHistoryByIndex('+i+')">طلبات العميل</button></div>').join('')||'<p class="muted">لا توجد نتائج مطابقة.</p>';
+  $('customerList').innerHTML=((window.visibleAdminCustomers=rows),rows.map((c,i)=>'<div class="row"><span><b>'+esc(c.customer_name)+'</b><br><small class="muted">'+esc(c.phone)+' • '+esc(c.address)+'</small><br><small class="muted">الطلبات: '+esc(c.orders_count)+' • آخر طلب: '+(c.last_order?new Date(c.last_order).toLocaleDateString('ar'):'—')+'</small><br><small class="muted">إجمالي المشتريات: '+esc(c.total_sdg)+' جنيه / '+esc(c.total_usd)+' دولار</small></span><button class="soft" onclick="customerOrderHistoryByIndex('+i+')">طلبات العميل</button></div>').join('')||'<p class="muted">لا توجد نتائج مطابقة.</p>');
 }
 async function customerOrderHistoryByIndex(index){const phone=(window.visibleAdminCustomers||[])[index]?.phone;if(!phone)return;await customerOrderHistory(phone)}
 async function customerOrderHistory(phone){
