@@ -20,7 +20,7 @@
 <footer class="footer">© <span id="year"></span> Tasahel Pro Max — جميع الحقوق محفوظة</footer>
 <div class="modal" id="modal" onclick="if(event.target===this)closeModal()"><div class="dialog"><div class="dialog-head"><h2 id="modalTitle">المتجر</h2><button class="soft" onclick="closeModal()">إغلاق ✕</button></div><div id="modalBody"></div></div></div>
 <script>
-const API='/api';let products=[],cart=loadCart(),adminToken='',settings={};
+const API='https://tasahel-pro-mas.onrender.com/api';let products=[],cart=loadCart(),adminToken='',settings={};
 const $=id=>document.getElementById(id);
 function loadCart(){try{const saved=JSON.parse(localStorage.getItem('tasahel_cart')||'[]');return Array.isArray(saved)?saved.filter(x=>Number.isSafeInteger(Number(x.id))&&Number(x.id)>0&&Number.isSafeInteger(Number(x.qty))&&Number(x.qty)>0&&Number(x.qty)<=99).map(x=>({id:Number(x.id),qty:Number(x.qty)})):[]}catch(_){return []}}
 function saveCart(){try{localStorage.setItem('tasahel_cart',JSON.stringify(cart))}catch(_){}}
