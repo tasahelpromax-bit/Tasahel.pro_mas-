@@ -286,7 +286,7 @@ function validVideoUrl(value) {
     const u=new URL(String(value||''));
     if(u.protocol!=='https:') return false;
     const host=u.hostname.toLowerCase();
-    return /(^|\\.)youtube\\.com$|(^|\\.)youtu\\.be$|(^|\\.)vimeo\\.com$/.test(host) || /\\.(mp4|webm|ogg)$/i.test(u.pathname);
+    return /(^|\.)youtube\.com$|(^|\.)youtu\.be$|(^|\.)vimeo\.com$/.test(host) || /\.(mp4|webm|ogg)$/i.test(u.pathname);
   } catch (_) { return false; }
 }
 app.post('/api/video-ads', async(req,res)=>{
