@@ -36,6 +36,21 @@ async function initDb() {
       items JSONB NOT NULL, total NUMERIC(14,2) NOT NULL, status TEXT NOT NULL DEFAULT 'جديد',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+
+    CREATE TABLE IF NOT EXISTS sellers (
+      id BIGSERIAL PRIMARY KEY, shop_name TEXT NOT NULL, owner_name TEXT NOT NULL,
+      phone TEXT NOT NULL, whatsapp TEXT NOT NULL DEFAULT '', country TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '', product_name TEXT NOT NULL DEFAULT '',
+      product_price NUMERIC(14,2), currency TEXT NOT NULL DEFAULT 'SDG' CHECK(currency IN ('SDG','USD')),
+      image_url TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), reviewed_at TIMESTAMPTZ
+    );
+    CREATE TABLE IF NOT EXISTS seller_ads (
+      id BIGSERIAL PRIMARY KEY, seller_id BIGINT NOT NULL REFERENCES sellers(id) ON DELETE CASCADE,
+      starts_at TIMESTAMPTZ NOT NULL, ends_at TIMESTAMPTZ NOT NULL,
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','expired','paused')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
     CREATE TABLE IF NOT EXISTS store_settings (
       key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT ''
     );
@@ -179,6 +194,52 @@ app.delete('/api/admin/products/:id',adminOnly,async(req,res)=>{
   try { const r=await pool.query('UPDATE products SET active=FALSE WHERE id=$1 RETURNING id',[req.params.id]); if(!r.rowCount)return res.status(404).json({error:'المنتج غير موجود'}); res.json({ok:true}); }
   catch (_) { res.status(500).json({error:'تعذر حذف المنتج'}); }
 });
+
+app.post('/api/sellers/register', async (req,res) => {
+  const b=req.body||{}, shop=cleanText(b.shop_name,140), owner=cleanText(b.owner_name,120);
+  const phone=cleanText(b.phone,40), country=cleanText(b.country,100), currency=b.currency==='USD'?'USD':'SDG';
+  const price=b.product_price===''||b.product_price==null?null:Number(b.product_price);
+  if(!shop||!owner||!phone||!country||!cleanText(b.description,1000)) return res.status(400).json({error:'يرجى إكمال اسم المتجر واسم المسؤول والهاتف والدولة ووصف النشاط'});
+  if(price!==null&&(!Number.isFinite(price)||price<0)) return res.status(400).json({error:'سعر المنتج غير صالح'});
+  try {
+    const r=await pool.query('INSERT INTO sellers(shop_name,owner_name,phone,whatsapp,country,description,product_name,product_price,currency,image_url) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id,status,created_at',
+      [shop,owner,phone,cleanText(b.whatsapp,40),country,cleanText(b.description,1000),cleanText(b.product_name,160),price,currency,cleanImageUrl(b.image_url)]);
+    res.status(201).json({message:'تم استلام طلب تسجيلك. ستراجعه الإدارة قبل النشر.',seller:r.rows[0]});
+  } catch (_) { res.status(500).json({error:'تعذر تسجيل الطلب حالياً'}); }
+});
+app.get('/api/seller-ads', async (_req,res) => {
+  try {
+    const {rows}=await pool.query("SELECT a.id,a.starts_at,a.ends_at,s.shop_name,s.country,s.description,s.product_name,s.product_price,s.currency,s.image_url,s.phone,s.whatsapp FROM seller_ads a JOIN sellers s ON s.id=a.seller_id WHERE a.status='active' AND s.status='approved' AND NOW() BETWEEN a.starts_at AND a.ends_at ORDER BY a.created_at DESC LIMIT 100");
+    res.set('Cache-Control','no-store'); res.json(rows);
+  } catch (_) { res.status(500).json({error:'تعذر تحميل إعلانات البائعين'}); }
+});
+app.get('/api/admin/sellers',adminOnly,async (_req,res)=>{
+  try {
+    const {rows}=await pool.query("SELECT s.*,a.id AS ad_id,a.starts_at,a.ends_at,a.status AS ad_status FROM sellers s LEFT JOIN LATERAL (SELECT * FROM seller_ads WHERE seller_id=s.id ORDER BY created_at DESC LIMIT 1) a ON TRUE ORDER BY s.created_at DESC LIMIT 500");
+    res.set('Cache-Control','no-store'); res.json(rows);
+  } catch (_) { res.status(500).json({error:'تعذر تحميل طلبات البائعين'}); }
+});
+app.patch('/api/admin/sellers/:id',adminOnly,async(req,res)=>{
+  const id=Number(req.params.id), action=req.body?.action;
+  if(!Number.isSafeInteger(id)||id<1||!['approve','reject'].includes(action)) return res.status(400).json({error:'طلب غير صالح'});
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const found=await client.query('SELECT id,status FROM sellers WHERE id=$1 FOR UPDATE',[id]);
+    if(!found.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'طلب البائع غير موجود'});}
+    if(action==='approve'){
+      const existing=await client.query("SELECT id FROM seller_ads WHERE seller_id=$1 AND status='active' AND ends_at>NOW() ORDER BY created_at DESC LIMIT 1",[id]);
+      if(!existing.rowCount) await client.query("INSERT INTO seller_ads(seller_id,starts_at,ends_at,status) VALUES($1,NOW(),NOW()+INTERVAL '30 days','active')",[id]);
+      await client.query("UPDATE sellers SET status='approved',reviewed_at=NOW() WHERE id=$1",[id]);
+    } else {
+      await client.query("UPDATE sellers SET status='rejected',reviewed_at=NOW() WHERE id=$1",[id]);
+      await client.query("UPDATE seller_ads SET status='paused' WHERE seller_id=$1 AND status='active'",[id]);
+    }
+    await client.query('COMMIT'); res.json({ok:true,message:action==='approve'?'تمت الموافقة وتفعيل الإعلان لمدة 30 يوماً':'تم رفض الطلب'});
+  } catch (_) { await client.query('ROLLBACK'); res.status(500).json({error:'تعذر تحديث طلب البائع'}); }
+  finally { client.release(); }
+});
+
 app.get('/api/settings',async(_req,res)=>{
   try { const {rows}=await pool.query("SELECT key,value FROM store_settings WHERE key IN ('bankak','phone')"); res.json(Object.fromEntries(rows.map(x=>[x.key,x.value]))); }
   catch (_) { res.status(500).json({error:'تعذر تحميل إعدادات المتجر'}); }
