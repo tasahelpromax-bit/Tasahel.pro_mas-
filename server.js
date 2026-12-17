@@ -71,6 +71,8 @@ async function initDb() {
     );
   `);
   await pool.query("ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT ''");
+  await pool.query(`CREATE TABLE IF NOT EXISTS product_reviews (id BIGSERIAL PRIMARY KEY, product_id BIGINT NOT NULL REFERENCES products(id) ON DELETE CASCADE, customer_name TEXT NOT NULL, rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5), comment TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), reviewed_at TIMESTAMPTZ)`);
+  await pool.query('CREATE INDEX IF NOT EXISTS product_reviews_product_status_idx ON product_reviews(product_id,status,created_at DESC)');
 }
 
 function adminOnly(req,res,next) {
@@ -126,6 +128,11 @@ app.post('/api/orders', async (req,res) => {
   } catch (e) { await client.query('ROLLBACK'); res.status(400).json({error:['أحد المنتجات لم يعد متاحاً','رمز الخصم غير صالح'].includes(e.message)?e.message:'تعذر تسجيل الطلب'}); }
   finally { client.release(); }
 });
+app.get('/api/products/:id/reviews',async(req,res)=>{const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'منتج غير صالح'});try{const {rows}=await pool.query("SELECT id,customer_name,rating,comment,created_at FROM product_reviews WHERE product_id=$1 AND status='approved' ORDER BY created_at DESC LIMIT 50",[id]);const a=await pool.query("SELECT COALESCE(ROUND(AVG(rating)::numeric,1),0) AS average,COUNT(*)::int AS count FROM product_reviews WHERE product_id=$1 AND status='approved'",[id]);res.set('Cache-Control','no-store');res.json({reviews:rows,average:Number(a.rows[0].average),count:a.rows[0].count});}catch(_){res.status(500).json({error:'تعذر تحميل التقييمات'});}});
+const reviewSubmitLimiter=rateLimit({windowMs:60*60*1000,limit:8,standardHeaders:'draft-7',legacyHeaders:false});
+app.post('/api/products/:id/reviews',reviewSubmitLimiter,async(req,res)=>{const id=Number(req.params.id),name=cleanText(req.body?.customer_name,80),rating=Number(req.body?.rating),comment=cleanText(req.body?.comment,1000);if(!Number.isSafeInteger(id)||id<1||!name||!Number.isInteger(rating)||rating<1||rating>5||!comment)return res.status(400).json({error:'أدخل الاسم والتقييم والتعليق بشكل صحيح'});try{const p=await pool.query('SELECT id FROM products WHERE id=$1 AND active=TRUE',[id]);if(!p.rowCount)return res.status(404).json({error:'المنتج غير متاح'});const r=await pool.query("INSERT INTO product_reviews(product_id,customer_name,rating,comment) VALUES($1,$2,$3,$4) RETURNING id,status,created_at",[id,name,rating,comment]);res.status(201).json({message:'وصل تقييمك، وسيظهر بعد مراجعة الإدارة.',review:r.rows[0]});}catch(_){res.status(500).json({error:'تعذر إرسال التقييم حالياً'});}});
+app.get('/api/admin/reviews',adminOnly,async(_req,res)=>{try{const {rows}=await pool.query("SELECT r.*,p.name AS product_name FROM product_reviews r JOIN products p ON p.id=r.product_id ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END,r.created_at DESC LIMIT 500");res.set('Cache-Control','no-store');res.json(rows);}catch(_){res.status(500).json({error:'تعذر تحميل المراجعات'});}});
+app.patch('/api/admin/reviews/:id',adminOnly,async(req,res)=>{const id=Number(req.params.id),action=req.body?.action;if(!Number.isSafeInteger(id)||id<1||!['approve','reject'].includes(action))return res.status(400).json({error:'طلب مراجعة غير صالح'});try{const status=action==='approve'?'approved':'rejected',r=await pool.query('UPDATE product_reviews SET status=$1,reviewed_at=NOW() WHERE id=$2 RETURNING id,status',[status,id]);if(!r.rowCount)return res.status(404).json({error:'التقييم غير موجود'});res.json({ok:true,message:action==='approve'?'تم اعتماد التقييم ونشره':'تم رفض التقييم'});}catch(_){res.status(500).json({error:'تعذر تحديث التقييم'});}});
 app.get('/api/orders/:id/track', async (req,res) => {
   const id=Number(req.params.id), phone=cleanText(req.query.phone,40);
   if (!Number.isSafeInteger(id) || id<1 || !phone) return res.status(400).json({error:'أدخل رقم الطلب ورقم الهاتف'});
