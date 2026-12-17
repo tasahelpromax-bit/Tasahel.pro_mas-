@@ -7,10 +7,57 @@
 :root{--green:#123b30;--green2:#1f654d;--gold:#e8bd69;--ink:#182820;--muted:#718078;--bg:#f5f7f4;--line:#e4ebe5;--white:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:12px 17px;font-weight:700}.primary{background:var(--green2);color:white}.gold{background:var(--gold);color:#352713}.soft{background:#edf4ef;color:var(--green)}.top{background:#102d25;color:#fff;padding:14px max(5%,calc((100% - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.brand{font-size:23px;font-weight:900;letter-spacing:.2px;display:flex;align-items:center;gap:9px}.brand-mark{width:35px;height:35px;display:grid;place-items:center;border-radius:11px;background:var(--gold);color:var(--green);font-size:15px;font-weight:1000}.install-btn{display:none!important}.install-btn.visible{display:inline-flex!important}.notify-btn{font-size:12px!important;border:1px solid #527367!important;border-radius:10px!important}.brand span{color:var(--gold)}nav{display:flex;align-items:center;gap:6px}nav button{background:transparent;color:#fff;padding:10px}.hero{background:radial-gradient(circle at 85% 20%,#39795b 0,transparent 35%),linear-gradient(115deg,#102d25,#1d5942);color:#fff;padding:65px max(6%,calc((100% - 1120px)/2));min-height:330px;display:flex;align-items:center}.hero-content{max-width:720px}.eyebrow{color:var(--gold);font-weight:bold;letter-spacing:1px}.hero h1{font-size:clamp(30px,5vw,51px);line-height:1.35;margin:12px 0}.hero p{font-size:16px;line-height:2;color:#e1ebe4;max-width:650px}.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.wrap{max-width:1180px;margin:auto;padding:34px 17px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.section-head h2{margin:0 0 7px;font-size:26px}.muted{color:var(--muted);font-size:13px}.filters{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}.field{width:100%;padding:12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);outline:none}.field:focus{border-color:#5b9879}.filters .field{flex:1;min-width:160px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.card{background:#fff;border:1px solid var(--line);border-radius:17px;overflow:hidden;transition:.2s;box-shadow:0 4px 16px #173c2510}.card:hover{transform:translateY(-3px);box-shadow:0 10px 24px #173c2518} .product-art{height:155px;background:linear-gradient(145deg,#e9f2eb,#dce9df);display:grid;place-items:center;font-size:57px;overflow:hidden}.product-art img{width:100%;height:100%;object-fit:cover}.info{padding:15px}.info h3{margin:0 0 8px;font-size:17px}.price{font-weight:900;color:var(--green2);font-size:17px;margin:13px 0}.info button{width:100%}.empty{grid-column:1/-1;text-align:center;background:#fff;border:1px dashed #cbd8ce;padding:35px;border-radius:14px;color:var(--muted)}.benefits{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:35px}.benefits article{background:#fff;border:1px solid var(--line);padding:19px;border-radius:15px}.benefits b{color:var(--green)}.benefits p{line-height:1.8}.footer{background:#102d25;color:#dce8df;text-align:center;padding:28px 15px;margin-top:25px}.modal{display:none;position:fixed;inset:0;background:#071b15b8;z-index:10;align-items:center;justify-content:center;padding:14px}.modal.show{display:flex}.dialog{background:#fff;border-radius:18px;padding:22px;width:min(680px,100%);max-height:92vh;overflow:auto}.dialog-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.dialog-head h2{margin:0}.form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0}.form label{font-size:13px;font-weight:bold}.form .field{display:block;margin-top:6px}.full{grid-column:1/-1}.notice{background:#fff7e6;border:1px solid #ecd9a9;padding:12px;border-radius:11px;line-height:1.8;font-size:13px;margin:14px 0}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stats div{background:#edf4ef;border-radius:12px;padding:13px}.stats strong{display:block;color:var(--green);font-size:22px}.error{color:#a83232;background:#fff0f0;padding:10px;border-radius:9px;margin:10px 0}.success{color:#17633d;background:#edf8f0;padding:10px;border-radius:9px;margin:10px 0}
 .promo{max-width:1180px;margin:24px auto 0;padding:0 17px}.promo-inner{background:linear-gradient(110deg,#fff4d9,#f4e5bd);border:1px solid #e8cf91;border-radius:18px;padding:22px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;color:#352713}.promo-inner h2{margin:0 0 8px;font-size:22px}.promo-inner p{margin:0;line-height:1.9}.promo-tag{display:inline-block;background:#123b30;color:#fff;padding:6px 11px;border-radius:20px;font-size:12px;font-weight:bold;margin-bottom:9px}.promo-inner button{background:#123b30;color:#fff;white-space:nowrap}@media(max-width:600px){.promo{padding:0 12px}.promo-inner{padding:18px}.promo-inner h2{font-size:19px}}@media(max-width:850px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{padding:48px 6%}}@media(max-width:600px){.top{padding:12px 14px}.brand{font-size:19px}nav button{font-size:12px;padding:8px 6px}.hero{min-height:300px;padding:38px 20px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.product-art{height:115px}.info{padding:10px}.info h3{font-size:15px}.benefits{grid-template-columns:1fr}.form,.stats{grid-template-columns:1fr}.full{grid-column:auto}.wrap{padding:27px 12px}}
+
+.market-panel{max-width:1180px;margin:22px auto 0;padding:0 17px}
+.market-card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:18px;box-shadow:0 4px 16px #173c2510}
+.market-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.market-clock{background:#edf4ef;border-radius:12px;padding:12px 16px;color:var(--green);font-weight:800}
+.market-clock strong{display:block;font-size:21px;direction:ltr;text-align:right}
+.market-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:15px}
+.market-rate{background:#f7f9f7;border:1px solid var(--line);border-radius:12px;padding:12px}
+.market-rate b{display:block;color:var(--green);margin-bottom:6px}
+.market-rate span{display:block;font-size:13px;line-height:1.8}
+.market-tools{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-top:16px;align-items:end}
+.market-tools label{font-size:12px;font-weight:bold}
+.market-tools .field{margin-top:6px}
+.market-result{background:#edf4ef;border-radius:12px;padding:12px;font-weight:800;color:var(--green);min-height:44px}
+.market-note{font-size:12px;color:var(--muted);line-height:1.8;margin:12px 0 0}
+@media(max-width:700px){.market-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.market-tools{grid-template-columns:1fr 1fr}.market-result{grid-column:1/-1}}
+@media(max-width:390px){.market-grid{grid-template-columns:1fr 1fr}.market-clock strong{font-size:18px}}
 </style>
 </head>
 <body>
 <header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button onclick="scrollShop()">المتجر</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button></nav></header>
+
+<section class="market-panel" aria-label="الوقت المحلي وأسعار العملات">
+ <div class="market-card">
+  <div class="market-top">
+   <div><h2 style="margin:0 0 6px">🕒 الوقت المحلي في السودان</h2><div class="muted">توقيت الخرطوم · Africa/Khartoum</div></div>
+   <div class="market-clock"><strong id="sudanClock">--:--:--</strong><span id="sudanDate">جارٍ تحميل التاريخ...</span></div>
+  </div>
+ </div>
+ <div class="market-card" style="margin-top:12px">
+  <div class="market-top"><div><h2 style="margin:0 0 6px">💱 أسعار تداول العملات مقابل الجنيه السوداني</h2><div class="muted">أسعار إرشادية للسوق الموازي — بالجنيه السوداني لكل وحدة</div></div><span class="promo-tag">أسعار استرشادية</span></div>
+  <div class="market-grid" id="marketRates">
+   <div class="market-rate"><b>USD · الدولار</b><span>شراء: 12,370–12,400</span><span>بيع: 12,700–13,130</span></div>
+   <div class="market-rate"><b>SAR · الريال السعودي</b><span>بيع: 3,383.50</span></div>
+   <div class="market-rate"><b>AED · الدرهم الإماراتي</b><span>بيع: 3,458</span></div>
+   <div class="market-rate"><b>EGP · الجنيه المصري</b><span>بيع: 234.44</span></div>
+   <div class="market-rate"><b>EUR · اليورو</b><span>بيع: 13,647</span></div>
+   <div class="market-rate"><b>QAR · الريال القطري</b><span>بيع: 3,489</span></div>
+   <div class="market-rate"><b>KWD · الدينار الكويتي</b><span>بيع: 40,038.74</span></div>
+   <div class="market-rate"><b>OMR · الريال العماني</b><span>بيع: 32,208</span></div>
+   <div class="market-rate"><b>LYD · الدينار الليبي</b><span>بيع: 1,094.31</span></div>
+  </div>
+  <div class="market-tools">
+   <label>المبلغ<input class="field" id="fxAmount" type="number" min="0" step="any" value="1" oninput="calculateFx()"></label>
+   <label>العملة<select class="field" id="fxCurrency" onchange="calculateFx()"><option value="USD">الدولار الأمريكي USD</option><option value="SAR">الريال السعودي SAR</option><option value="AED">الدرهم الإماراتي AED</option><option value="EGP">الجنيه المصري EGP</option><option value="EUR">اليورو EUR</option><option value="QAR">الريال القطري QAR</option><option value="KWD">الدينار الكويتي KWD</option><option value="OMR">الريال العماني OMR</option><option value="LYD">الدينار الليبي LYD</option></select></label>
+   <div class="market-result" id="fxResult" aria-live="polite">13,130 جنيه سوداني تقريباً</div>
+  </div>
+  <p class="market-note">تنبيه: الأسعار استرشادية وقد تختلف حسب المدينة والمبلغ وطريقة التحويل، وليست عرض بيع أو شراء ملزماً. آخر رصد منشور: 17 ديسمبر 2026، قبل نحو 7 ساعات. أسعار العملات غير الدولار معروضة كسعر بيع إرشادي؛ تحقق من السعر قبل إتمام أي معاملة. <a href="https://elhasel.com/en/prices" target="_blank" rel="noopener">مصدر أسعار السوق</a> · <a href="https://www.ratesudan.com/en/rates" target="_blank" rel="noopener">مقارنة أسعار العملات</a></p>
+ </div>
+</section>
+
 <section class="hero"><div class="hero-content"><div class="eyebrow">TASAHEL PRO MAX • ONLINE STORE</div><h1>تسوّق بسهولة،<br>واختر ما يناسبك</h1><p>وجهتك للتسوق من داخل السودان وخارجه. اكتشف المنتجات، أرسل طلبك بسهولة، واختر الدفع عبر بنكك أو تواصل معنا لتأكيد التفاصيل.</p><div class="hero-actions"><button class="gold" onclick="scrollShop()">ابدأ التسوق الآن ←</button><button class="soft" onclick="showCart()">عرض السلة</button></div></div></section>
 <section class="promo" aria-label="عرض الإعلان المجاني"><div class="promo-inner"><div><span class="promo-tag">عرض لفترة محدودة</span><h2>🎁 أعلن عن منتجاتك مجاناً لمدة 30 يوماً!</h2><p>للتجار وأصحاب المشاريع: اعرض منتجاتك وصورها وأسعارها في Tasahel Pro Max، واستقبل طلبات العملاء من داخل السودان وخارجه. تواصل مع إدارة المتجر لتسجيل منتجاتك والاستفادة من العرض.</p></div><button onclick="sellerRegistrationForm()">استفد من العرض الآن</button></div></section>
 <main class="wrap" id="shop"><div class="section-head"><div><h2>تسوّق منتجاتنا</h2><div class="muted">منتجات مختارة وتجربة شراء سهلة وآمنة</div></div><select id="currency" class="field" style="width:auto;min-width:150px" onchange="renderProducts()"><option value="SDG">الجنيه السوداني</option><option value="USD">الدولار الأمريكي</option></select></div>
@@ -197,5 +244,12 @@ function downloadSalesReport(){
   const csv='\\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
   const link=document.createElement('a');link.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);link.download='tasahel-sales-report.csv';link.click();
 }
-$('year').textContent=new Date().getFullYear();loadStore();updateCount();
+$('year').textContent=new Date().getFullYear();
+
+const fxSellRates={USD:13130,SAR:3383.5,AED:3458,EGP:234.44,EUR:13647,QAR:3489,KWD:40038.74,OMR:32208,LYD:1094.31};
+function updateSudanClock(){const now=new Date();$('sudanClock').textContent=new Intl.DateTimeFormat('ar',{timeZone:'Africa/Khartoum',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(now);$('sudanDate').textContent=new Intl.DateTimeFormat('ar-SD',{timeZone:'Africa/Khartoum',weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(now)}
+function calculateFx(){const amount=Math.max(0,Number($('fxAmount')?.value)||0),code=$('fxCurrency')?.value||'USD',rate=fxSellRates[code]||0;$('fxResult').textContent=new Intl.NumberFormat('ar',{maximumFractionDigits:2}).format(amount*rate)+' جنيه سوداني تقريباً'}
+updateSudanClock();setInterval(updateSudanClock,1000);calculateFx();
+
+loadStore();updateCount();
 </script></body></html>
