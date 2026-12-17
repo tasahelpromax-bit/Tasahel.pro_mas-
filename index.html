@@ -94,6 +94,20 @@ input,select,textarea{font-size:16px!important}
  .card:hover{transform:none;box-shadow:0 4px 16px #173c2510}
 }
 
+
+.weather-panel{max-width:1180px;margin:18px auto 0;padding:0 17px}
+.weather-card{background:linear-gradient(125deg,#e8f4f2,#f7fbf8);border:1px solid #d6e7df;border-radius:17px;padding:18px;box-shadow:0 4px 16px #173c2510}
+.weather-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.weather-main{display:flex;align-items:center;gap:16px;margin-top:14px}
+.weather-icon{font-size:54px;line-height:1}
+.weather-temp{font-size:38px;font-weight:900;color:var(--green);direction:ltr}
+.weather-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+.weather-detail{background:#ffffffc9;border:1px solid #e0ebe4;border-radius:11px;padding:11px;font-size:13px}
+.weather-detail b{display:block;color:var(--green);font-size:15px;margin-top:5px}
+.weather-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.weather-controls select{min-width:150px}
+.weather-status{font-size:12px;color:var(--muted);margin-top:10px}
+@media(max-width:700px){.weather-panel{padding:0 12px}.weather-card{padding:13px}.weather-details{grid-template-columns:repeat(2,minmax(0,1fr))}.weather-main{gap:10px}.weather-temp{font-size:32px}}
 </style>
 </head>
 <body>
@@ -115,6 +129,28 @@ input,select,textarea{font-size:16px!important}
    <div class="market-result" id="fxResult" aria-live="polite">13,130 جنيه سوداني تقريباً</div>
   </div>
   <p class="market-note">المصدر: Rate Sudan — بيانات يومية مفتوحة بترخيص CC BY 4.0. الأسعار استرشادية وليست عرض بيع أو شراء ملزماً، وقد تختلف حسب المدينة والمبلغ ومقدم الخدمة. <a href="https://ratesudan.com/data" target="_blank" rel="noopener">منهجية ومصدر البيانات</a></p>
+ </div>
+</section>
+
+<section class="weather-panel" aria-label="الطقس ودرجات الحرارة">
+ <div class="weather-card">
+  <div class="weather-head">
+   <div><h2 style="margin:0 0 6px">🌤️ الطقس ودرجات الحرارة</h2><div class="muted" id="weatherPlace">الطقس في الخرطوم، السودان</div></div>
+   <div class="weather-controls">
+    <select class="field" id="weatherCity" aria-label="اختر المدينة" onchange="loadWeatherForCity()">
+     <option value="15.5007,32.5599,الخرطوم">الخرطوم</option><option value="15.6445,32.4777,أم درمان">أم درمان</option><option value="19.6158,37.2164,بورتسودان">بورتسودان</option><option value="15.4500,36.4000,كسلا">كسلا</option><option value="14.4012,33.5199,ود مدني">ود مدني</option><option value="13.1842,30.2167,الأبيض">الأبيض</option><option value="12.0535,24.8807,نيالا">نيالا</option>
+    </select>
+    <button class="soft" type="button" onclick="loadWeatherForMyLocation()">📍 موقعي الحالي</button>
+    <button class="soft" type="button" onclick="loadWeatherForCity()">↻ تحديث</button>
+   </div>
+  </div>
+  <div class="weather-main"><div class="weather-icon" id="weatherIcon">🌤️</div><div><div class="weather-temp" id="weatherTemp">--°C</div><div id="weatherCondition" style="font-weight:700">جارٍ تحميل حالة الطقس...</div></div></div>
+  <div class="weather-details">
+   <div class="weather-detail">🌡️ المحسوسة<b id="weatherFeels">--°C</b></div>
+   <div class="weather-detail">💧 الرطوبة<b id="weatherHumidity">--%</b></div>
+   <div class="weather-detail">💨 سرعة الرياح<b id="weatherWind">-- كم/س</b></div>
+  </div>
+  <div class="weather-status" id="weatherUpdated" aria-live="polite">يتم جلب بيانات الطقس...</div>
  </div>
 </section>
 
@@ -327,6 +363,39 @@ function downloadSalesReport(){
   const csv='\\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
   const link=document.createElement('a');link.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);link.download='tasahel-sales-report.csv';link.click();
 }
+
+const weatherCities={};
+function weatherDescription(code){
+ const map={0:['سماء صافية','☀️'],1:['غائم جزئياً غالباً','🌤️'],2:['غائم جزئياً','⛅'],3:['غائم','☁️'],45:['ضباب','🌫️'],48:['ضباب متجمد','🌫️'],51:['رذاذ خفيف','🌦️'],53:['رذاذ متوسط','🌦️'],55:['رذاذ كثيف','🌧️'],61:['مطر خفيف','🌦️'],63:['مطر متوسط','🌧️'],65:['مطر غزير','🌧️'],80:['زخات مطر خفيفة','🌦️'],81:['زخات مطر','🌧️'],82:['زخات مطر شديدة','⛈️'],95:['عواصف رعدية','⛈️'],96:['عواصف رعدية مع بَرَد','⛈️'],99:['عواصف رعدية قوية مع بَرَد','⛈️']};
+ return map[code]||['حالة جوية متغيرة','🌡️'];
+}
+async function fetchWeather(lat,lon,name){
+ const status=$('weatherUpdated');status.textContent='جارٍ تحديث بيانات الطقس...';
+ try{
+  const url='https://api.open-meteo.com/v1/forecast?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m&timezone=auto';
+  const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw new Error('تعذر الاتصال بمصدر الطقس');
+  const data=await response.json(),c=data.current;if(!c)throw new Error('بيانات الطقس غير متاحة');
+  const desc=weatherDescription(Number(c.weather_code));
+  $('weatherPlace').textContent='الطقس في '+name;
+  $('weatherIcon').textContent=desc[1];$('weatherTemp').textContent=Math.round(c.temperature_2m)+'°C';
+  $('weatherCondition').textContent=desc[0];$('weatherFeels').textContent=Math.round(c.apparent_temperature)+'°C';
+  $('weatherHumidity').textContent=Math.round(c.relative_humidity_2m)+'%';$('weatherWind').textContent=Math.round(c.wind_speed_10m)+' كم/س';
+  $('weatherUpdated').textContent='آخر تحديث: '+new Date(c.time).toLocaleString('ar',{dateStyle:'medium',timeStyle:'short'})+' · المصدر: Open-Meteo';
+ }catch(error){$('weatherUpdated').textContent='تعذر جلب الطقس حالياً. تحقق من الإنترنت ثم اضغط تحديث.'}
+}
+function loadWeatherForCity(){
+ const parts=$('weatherCity').value.split(','),lat=Number(parts[0]),lon=Number(parts[1]),name=parts.slice(2).join(',');
+ fetchWeather(lat,lon,name+', السودان');
+}
+function loadWeatherForMyLocation(){
+ if(!navigator.geolocation){alert('تحديد الموقع غير مدعوم في هذا المتصفح.');return}
+ $('weatherUpdated').textContent='بانتظار السماح بالوصول إلى موقعك...';
+ navigator.geolocation.getCurrentPosition(pos=>{
+  $('weatherCity').value='15.5007,32.5599,الخرطوم';
+  fetchWeather(pos.coords.latitude,pos.coords.longitude,'موقعك الحالي');
+ },()=>{$('weatherUpdated').textContent='لم نتمكن من تحديد موقعك؛ نعرض طقس الخرطوم بدلاً من ذلك.';loadWeatherForCity()},{enableHighAccuracy:false,timeout:10000,maximumAge:600000});
+}
+
 $('year').textContent=new Date().getFullYear();
 
 const fxSellRates={};
