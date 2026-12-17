@@ -27,7 +27,7 @@
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button onclick="scrollShop()">المتجر</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button></nav></header>
+<header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button onclick="openMarketingAssistant()">🤖 مساعد التسويق</button><button onclick="scrollShop()">المتجر</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button></nav></header>
 
 <section class="market-panel" aria-label="الوقت المحلي وأسعار العملات">
  <div class="market-card">
@@ -271,6 +271,37 @@ async function loadCurrencyRates(){
  catch(error){status.textContent='تعذر تحديث الأسعار الآن؛ لا تستخدم الأسعار القديمة للتداول. '+(error.message||'');$('marketRates').innerHTML='<div class="market-rate">بيانات الأسعار غير متاحة مؤقتاً. حاول التحديث لاحقاً.</div>';Object.keys(fxSellRates).forEach(k=>delete fxSellRates[k]);calculateFx()}
 }
 updateSudanClock();setInterval(updateSudanClock,1000);loadCurrencyRates();setInterval(loadCurrencyRates,10*60*1000);
+
+ 
+function openMarketingAssistant(){
+ openModal('🤖 مساعد التسويق الذكي',
+ '<p class="muted" style="line-height:1.8">اكتب بيانات بسيطة وسيساعدك المساعد في إعداد إعلان أو حملة تسويقية لمتجرك.</p>'+
+ '<form id="marketingForm" class="form" onsubmit="generateMarketing(event)">'+
+ '<label>ما الذي تريد إنجازه؟<select class="field" name="goal" required><option value="كتابة إعلان لمنتج">كتابة إعلان لمنتج</option><option value="إنشاء منشور للسوشيال ميديا">منشور للسوشيال ميديا</option><option value="خطة حملة تسويقية">خطة حملة تسويقية</option><option value="تحسين وصف المنتج">تحسين وصف المنتج</option><option value="أفكار لزيادة المبيعات">أفكار لزيادة المبيعات</option><option value="رسالة ترويج عبر واتساب">رسالة ترويج عبر واتساب</option></select></label>'+
+ '<label>اسم المنتج أو الخدمة<input class="field" name="product" maxlength="220" required placeholder="مثال: هاتف ذكي أو ملابس"></label>'+
+ '<label>الجمهور المستهدف<input class="field" name="audience" maxlength="180" placeholder="مثال: الشباب والعائلات في السودان"></label>'+
+ '<label>منصة النشر<select class="field" name="platform"><option>فيسبوك</option><option>واتساب</option><option>إنستغرام</option><option>TikTok</option><option>جميع المنصات</option></select></label>'+
+ '<label>نبرة الإعلان<select class="field" name="tone"><option>احترافية وجذابة</option><option>مختصرة ومباشرة</option><option>حماسية وتشجيعية</option><option>رسمية</option></select></label>'+
+ '<label class="full">تفاصيل إضافية<textarea class="field" name="details" rows="3" maxlength="700" placeholder="اكتب المميزات أو السعر أو العرض إن وجد"></textarea></label>'+
+ '<button class="primary full" id="marketingSubmit">✨ أنشئ المحتوى التسويقي</button></form><div id="marketingResult" aria-live="polite"></div>');
+}
+async function generateMarketing(event){
+ event.preventDefault();
+ const form=event.target, button=document.getElementById('marketingSubmit'), result=document.getElementById('marketingResult');
+ const payload=Object.fromEntries(new FormData(form).entries());
+ button.disabled=true;button.textContent='جارٍ إعداد المحتوى...';
+ result.innerHTML='<div class="notice">يعمل المساعد على إعداد اقتراحك، يرجى الانتظار قليلاً.</div>';
+ try{
+  const response=await fetch(API+'/marketing-assistant',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'تعذر إنشاء المحتوى حالياً.');
+  const answer=String(data.answer||'').trim();
+  if(!answer)throw new Error('لم يصل محتوى من المساعد. حاول مرة أخرى.');
+  result.innerHTML='<div style="white-space:pre-wrap;line-height:1.9;background:#edf4ef;border-radius:12px;padding:15px;margin-top:12px">'+esc(answer)+'</div><button type="button" class="soft" style="margin-top:10px" id="copyMarketing">نسخ المحتوى</button>';
+  document.getElementById('copyMarketing').onclick=async()=>{try{await navigator.clipboard.writeText(answer);alert('تم نسخ المحتوى.')}catch(_){alert('تعذر النسخ تلقائياً؛ يمكنك تحديد النص ونسخه.')}};
+ }catch(error){result.innerHTML='<div class="error">'+esc(error.message)+'</div>'}
+ finally{button.disabled=false;button.textContent='✨ أنشئ المحتوى التسويقي'}
+}
 
 loadStore();updateCount();
 </script><script src="/store-enhancements.js" defer></script>
