@@ -27,7 +27,7 @@
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button onclick="openMarketingAssistant()">🤖 مساعد التسويق</button><button onclick="scrollShop()">المتجر</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button></nav></header>
+<header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button type="button" id="marketingAssistantBtn" data-open-marketing>🤖 مساعد التسويق</button><button onclick="scrollShop()">المتجر</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button></nav></header>
 
 <section class="market-panel" aria-label="الوقت المحلي وأسعار العملات">
  <div class="market-card">
@@ -285,6 +285,8 @@ function openMarketingAssistant(){
  '<label class="full">تفاصيل إضافية<textarea class="field" name="details" rows="3" maxlength="700" placeholder="اكتب المميزات أو السعر أو العرض إن وجد"></textarea></label>'+
  '<button class="primary full" id="marketingSubmit">✨ أنشئ المحتوى التسويقي</button></form><div id="marketingResult" aria-live="polite"></div>');
 }
+document.addEventListener('click',function(event){const trigger=event.target.closest('[data-open-marketing]');if(!trigger)return;event.preventDefault();try{openMarketingAssistant()}catch(error){console.error('Marketing assistant failed to open:',error);alert('تعذر فتح مساعد التسويق. أعد تحميل الصفحة وحاول مرة أخرى.')}});
+
 async function generateMarketing(event){
  event.preventDefault();
  const form=event.target, button=document.getElementById('marketingSubmit'), result=document.getElementById('marketingResult');
