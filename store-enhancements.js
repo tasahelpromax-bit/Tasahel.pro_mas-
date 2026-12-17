@@ -59,3 +59,5 @@ const original=window.renderProducts;
 if(typeof original==='function')window.renderProducts=function(){const result=original.apply(this,arguments);setup();return result};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
+// Keep the existing favorites/comparison tools and reflect notification permission in the UI.
+window.addEventListener('load',()=>{const notify=document.getElementById('notifyBtn');if(notify&&'Notification' in window&&Notification.permission==='granted')notify.textContent='التنبيهات مفعّلة';});
