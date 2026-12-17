@@ -103,6 +103,9 @@ app.post('/api/orders', async (req,res) => {
   try {
     await client.query('BEGIN');
     let total=0; const verified=[];
+    const couponCode=cleanText(b.coupon_code,30).toUpperCase();
+    const couponPercent=couponCode==='TASAHEL10'?10:(couponCode==='WELCOME5'?5:0);
+    if(couponCode&&!couponPercent) throw new Error('رمز الخصم غير صالح');
     for (const item of b.items) {
       const id=Number(item.id), qty=Math.max(1,Math.min(99,Number(item.qty)||1));
       if (!Number.isSafeInteger(id)) throw new Error('منتج غير صالح');
@@ -111,13 +114,16 @@ app.post('/api/orders', async (req,res) => {
       const row=p.rows[0], price=Number(currency==='USD'?row.price_usd:row.price_sdg);
       total += price*qty; verified.push({id:row.id,name:row.name,qty,unit_price:price});
     }
+    const discount=total*couponPercent/100;
+    total=Math.max(0,total-discount);
+    const orderNotes=[cleanText(b.notes,1000),couponCode?'Coupon '+couponCode+' ('+couponPercent+'% discount)':''].filter(Boolean).join(' | ').slice(0,1000);
     const result=await client.query(
       'INSERT INTO orders(customer_name,phone,address,currency,payment_method,notes,items,total) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,status,created_at,total,currency',
-      [name,phone,address,currency,cleanText(b.payment,60)||'بنكك',cleanText(b.notes,1000),JSON.stringify(verified),total]
+      [name,phone,address,currency,cleanText(b.payment,60)||'بنكك',orderNotes,JSON.stringify(verified),total]
     );
     await client.query('COMMIT');
     res.status(201).json({message:'تم استلام طلبك',order:result.rows[0]});
-  } catch (e) { await client.query('ROLLBACK'); res.status(400).json({error:e.message==='أحد المنتجات لم يعد متاحاً'?e.message:'تعذر تسجيل الطلب'}); }
+  } catch (e) { await client.query('ROLLBACK'); res.status(400).json({error:['أحد المنتجات لم يعد متاحاً','رمز الخصم غير صالح'].includes(e.message)?e.message:'تعذر تسجيل الطلب'}); }
   finally { client.release(); }
 });
 app.get('/api/orders/:id/track', async (req,res) => {
