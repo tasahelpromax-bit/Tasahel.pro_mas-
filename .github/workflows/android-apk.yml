@@ -1,0 +1,57 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/android-apk.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Create Capacitor Android wrapper
+        run: |
+          mkdir tasahel-android
+          cd tasahel-android
+          npm init -y
+          npm install @capacitor/core@^7 @capacitor/android@^7
+          npm install --save-dev @capacitor/cli@^7
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.tasahelpromax.store",
+            "appName": "Tasahel Pro Max",
+            "webDir": "www",
+            "server": {
+              "url": "https://tasahel-pro-max.onrender.com",
+              "cleartext": false,
+              "allowNavigation": ["tasahel-pro-max.onrender.com", "tasahel-pro-mas.onrender.com"]
+            }
+          }
+          EOF
+          mkdir www
+          printf '<!doctype html><html><head><meta charset="utf-8"></head><body>Loading Tasahel Pro Max...</body></html>' > www/index.html
+          npx cap add android
+          npx cap sync android
+      - name: Build installable debug APK
+        working-directory: tasahel-android/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tasahel-Pro-Max-Android-APK
+          path: tasahel-android/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
