@@ -6,14 +6,14 @@ function videoEmbed(url){
  try{const u=new URL(url),h=u.hostname.toLowerCase();
   if(h==='youtu.be'||h.endsWith('.youtu.be'))return 'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(u.pathname.slice(1).split('/')[0]);
   if(h==='youtube.com'||h.endsWith('.youtube.com')){const id=u.searchParams.get('v')||u.pathname.split('/').filter(Boolean).pop();return id?'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id):''}
-  if(h==='vimeo.com'||h.endsWith('.vimeo.com')){const id=u.pathname.split('/').filter(Boolean).pop();return /^\\d+$/.test(id)?'https://player.vimeo.com/video/'+id:''}
-  if(/\\.(mp4|webm|ogg)$/i.test(u.pathname))return '';
+  if(h==='vimeo.com'||h.endsWith('.vimeo.com')){const id=u.pathname.split('/').filter(Boolean).pop();return /^\d+$/.test(id)?'https://player.vimeo.com/video/'+id:''}
+  if(/\.(mp4|webm|ogg)$/i.test(u.pathname))return '';
  }catch(_){}return '';
 }
 function videoPlayer(ad){
  const url=String(ad.video_url||''),embed=videoEmbed(url);
  if(embed)return '<iframe src="'+escVideo(embed)+'" title="'+escVideo(ad.title)+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#102d25"></iframe>';
- if(/\\.(mp4|webm|ogg)(?:$|\\?)/i.test(url))return '<video controls playsinline preload="metadata" style="width:100%;aspect-ratio:16/9;background:#102d25;border-radius:12px" src="'+escVideo(url)+'"></video>';
+ if(/\.(mp4|webm|ogg)(?:$|\\?)/i.test(url))return '<video controls playsinline preload="metadata" style="width:100%;aspect-ratio:16/9;background:#102d25;border-radius:12px" src="'+escVideo(url)+'"></video>';
  return '<div class="notice">تعذر عرض الفيديو بهذا الرابط.</div>';
 }
 async function loadVideoAds(){
