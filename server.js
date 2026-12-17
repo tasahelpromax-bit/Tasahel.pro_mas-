@@ -298,7 +298,7 @@ app.post('/api/video-ads', async(req,res)=>{
 });
 app.get('/api/video-ads',async(_req,res)=>{
   try {
-    const {rows}=await pool.query("SELECT id,title,description,seller_name,video_url,starts_at,ends_at,views,clicks FROM video_ads WHERE status='approved' AND starts_at<=NOW() AND ends_at>NOW() ORDER BY created_at DESC LIMIT 30");
+    const {rows}=await pool.query("SELECT id,title,description,seller_name,phone,video_url,starts_at,ends_at,views,clicks FROM video_ads WHERE status='approved' AND starts_at<=NOW() AND ends_at>NOW() ORDER BY created_at DESC LIMIT 30");
     res.set('Cache-Control','no-store');res.json(rows);
   } catch (_) { res.status(500).json({error:'تعذر تحميل إعلانات الفيديو'}); }
 });
