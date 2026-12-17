@@ -1,7 +1,7 @@
 (()=> {
 'use strict';
 const escVideo=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const apiVideo='/api';
+const apiVideo=API;
 function videoEmbed(url){
  try{const u=new URL(url),h=u.hostname.toLowerCase();
   if(h==='youtu.be'||h.endsWith('.youtu.be'))return 'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(u.pathname.slice(1).split('/')[0]);
@@ -40,13 +40,13 @@ function openVideoRequest(){
  const f=document.getElementById('videoRequestForm');f.onsubmit=async e=>{e.preventDefault();const btn=f.querySelector('button'),out=document.getElementById('videoRequestStatus');btn.disabled=true;try{const body=Object.fromEntries(new FormData(f).entries());const r=await fetch(apiVideo+'/video-ads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.error||'تعذر إرسال الطلب');out.innerHTML='<div class="success">'+escVideo(d.message)+'</div>';f.reset()}catch(err){out.innerHTML='<div class="error">'+escVideo(err.message)+'</div>'}finally{btn.disabled=false}};
 }
 async function openAdminVideos(){
- if(!window.adminToken){if(typeof adminLogin==='function')await adminLogin();if(!window.adminToken)return}
+ if(!adminToken){if(typeof adminLogin==='function')await adminLogin();if(!adminToken)return}
  if(typeof openModal!=='function')return;
  openModal('إدارة إعلانات الفيديو','<div id="adminVideoAds">جارٍ تحميل الطلبات...</div>');
  const box=document.getElementById('adminVideoAds');
- try{const r=await fetch(apiVideo+'/admin/video-ads',{headers:{Authorization:'Bearer '+window.adminToken}});const rows=await r.json();if(!r.ok)throw new Error(rows.error||'تعذر التحميل');
+ try{const r=await fetch(apiVideo+'/admin/video-ads',{headers:{Authorization:'Bearer '+adminToken}});const rows=await r.json();if(!r.ok)throw new Error(rows.error||'تعذر التحميل');
  box.innerHTML=rows.length?rows.map(a=>'<div class="row" style="display:block"><b>'+escVideo(a.title)+'</b><p class="muted">'+escVideo(a.seller_name)+' · '+escVideo(a.phone)+'</p><p>'+escVideo(a.description||'')+'</p><p class="muted">'+escVideo(a.video_url)+'</p><p>الحالة: '+escVideo(a.status)+' · المشاهدات: '+Number(a.views||0)+' · النقرات: '+Number(a.clicks||0)+'</p>'+(a.status==='pending'?'<button class="primary" data-video-admin="approve" data-id="'+Number(a.id)+'">موافقة (30 يوماً)</button> <button class="soft" data-video-admin="reject" data-id="'+Number(a.id)+'">رفض</button>':'<button class="soft" data-video-admin="pause" data-id="'+Number(a.id)+'">إيقاف الإعلان</button>')+'</div>').join(''):'<div class="empty">لا توجد طلبات فيديو.</div>';
- box.querySelectorAll('[data-video-admin]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const rr=await fetch(apiVideo+'/admin/video-ads/'+b.dataset.id,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+window.adminToken},body:JSON.stringify({action:b.dataset.videoAdmin,days:30})});const dd=await rr.json();if(!rr.ok)throw new Error(dd.error||'تعذر التحديث');openAdminVideos()}catch(e){alert(e.message);b.disabled=false}});
+ box.querySelectorAll('[data-video-admin]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const rr=await fetch(apiVideo+'/admin/video-ads/'+b.dataset.id,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+adminToken},body:JSON.stringify({action:b.dataset.videoAdmin,days:30})});const dd=await rr.json();if(!rr.ok)throw new Error(dd.error||'تعذر التحديث');openAdminVideos()}catch(e){alert(e.message);b.disabled=false}});
  }catch(e){box.innerHTML='<div class="error">'+escVideo(e.message)+'</div>'}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-admin-video-ads]');if(b){e.preventDefault();openAdminVideos()}});
