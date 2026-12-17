@@ -264,6 +264,38 @@ app.put('/api/admin/settings',adminOnly,async(req,res)=>{
   res.json({ok:true});
 });
 
+
+// Public currency snapshot from Rate Sudan. Cache briefly to avoid unnecessary upstream traffic.
+let currencyRatesCache = { data: null, fetchedAt: 0 };
+app.get('/api/currency-rates', async (_req,res) => {
+  const now = Date.now();
+  if (currencyRatesCache.data && now - currencyRatesCache.fetchedAt < 5 * 60 * 1000) {
+    res.set('Cache-Control','public, max-age=60');
+    return res.json(currencyRatesCache.data);
+  }
+  try {
+    const upstream = await fetch('https://ratesudan.com/api/v1/rates', {
+      headers: { 'Accept': 'application/json', 'User-Agent': 'Tasahel-Pro-Max/1.0' },
+      signal: AbortSignal.timeout(12000)
+    });
+    if (!upstream.ok) throw new Error('Rate source returned HTTP ' + upstream.status);
+    const data = await upstream.json();
+    const rows = data?.rates ?? data?.data?.rates ?? data?.data ?? data;
+    const valid = Array.isArray(rows) ? rows.some(x => x && typeof x === 'object' && (x.code || x.currency || x.currency_code)) :
+      !!(rows && typeof rows === 'object' && Object.keys(rows).length);
+    if (!valid) throw new Error('Unexpected currency data format');
+    currencyRatesCache = { data, fetchedAt: now };
+    res.set('Cache-Control','public, max-age=60');
+    res.json(data);
+  } catch (error) {
+    if (currencyRatesCache.data) {
+      res.set('X-Data-Stale','true');
+      return res.json({ ...currencyRatesCache.data, stale: true, warning: 'تعذر جلب تحديث جديد؛ المعروض آخر بيانات مخزنة.' });
+    }
+    res.status(502).json({ error: 'تعذر جلب أسعار العملات من المصدر حالياً' });
+  }
+});
+
 app.use(express.static(path.join(__dirname)));
 app.get('*',(_req,res)=>res.sendFile(path.join(__dirname,'index.html')));
 const port=process.env.PORT||3000;
