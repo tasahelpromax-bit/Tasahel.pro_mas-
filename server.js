@@ -73,6 +73,16 @@ async function initDb() {
   await pool.query("ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT ''");
   await pool.query(`CREATE TABLE IF NOT EXISTS product_reviews (id BIGSERIAL PRIMARY KEY, product_id BIGINT NOT NULL REFERENCES products(id) ON DELETE CASCADE, customer_name TEXT NOT NULL, rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5), comment TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), reviewed_at TIMESTAMPTZ)`);
   await pool.query('CREATE INDEX IF NOT EXISTS product_reviews_product_status_idx ON product_reviews(product_id,status,created_at DESC)');
+  await pool.query(`CREATE TABLE IF NOT EXISTS video_ads (
+    id BIGSERIAL PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+    seller_name TEXT NOT NULL, phone TEXT NOT NULL, video_url TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+    starts_at TIMESTAMPTZ, ends_at TIMESTAMPTZ, views BIGINT NOT NULL DEFAULT 0,
+    clicks BIGINT NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    reviewed_at TIMESTAMPTZ
+  )`);
+  await pool.query('CREATE INDEX IF NOT EXISTS video_ads_status_dates_idx ON video_ads(status,starts_at,ends_at)');
+
 }
 
 function adminOnly(req,res,next) {
@@ -268,6 +278,55 @@ app.patch('/api/admin/sellers/:id',adminOnly,async(req,res)=>{
   finally { client.release(); }
 });
 
+
+function validVideoUrl(value) {
+  try {
+    const u=new URL(String(value||''));
+    if(u.protocol!=='https:') return false;
+    const host=u.hostname.toLowerCase();
+    return /(^|\\.)youtube\\.com$|(^|\\.)youtu\\.be$|(^|\\.)vimeo\\.com$/.test(host) || /\\.(mp4|webm|ogg)$/i.test(u.pathname);
+  } catch (_) { return false; }
+}
+app.post('/api/video-ads', async(req,res)=>{
+  const b=req.body||{},title=cleanText(b.title,140),seller=cleanText(b.seller_name,120),
+    phone=cleanText(b.phone,40),description=cleanText(b.description,600),url=String(b.video_url||'').trim().slice(0,1000);
+  if(!title||!seller||!phone||!validVideoUrl(url)) return res.status(400).json({error:'أكمل البيانات وأدخل رابط فيديو HTTPS من YouTube أو Vimeo أو ملف MP4/WebM/OGG صالح.'});
+  try {
+    const r=await pool.query("INSERT INTO video_ads(title,description,seller_name,phone,video_url) VALUES($1,$2,$3,$4,$5) RETURNING id,status,created_at",[title,description,seller,phone,url]);
+    res.status(201).json({message:'تم استلام طلب إعلان الفيديو. سيظهر بعد موافقة الإدارة.',ad:r.rows[0]});
+  } catch (_) { res.status(500).json({error:'تعذر إرسال طلب إعلان الفيديو حالياً'}); }
+});
+app.get('/api/video-ads',async(_req,res)=>{
+  try {
+    const {rows}=await pool.query("SELECT id,title,description,seller_name,video_url,starts_at,ends_at,views,clicks FROM video_ads WHERE status='approved' AND starts_at<=NOW() AND ends_at>NOW() ORDER BY created_at DESC LIMIT 30");
+    res.set('Cache-Control','no-store');res.json(rows);
+  } catch (_) { res.status(500).json({error:'تعذر تحميل إعلانات الفيديو'}); }
+});
+app.post('/api/video-ads/:id/:event',async(req,res)=>{
+  const id=Number(req.params.id),event=req.params.event;
+  if(!Number.isSafeInteger(id)||id<1||!['view','click'].includes(event))return res.status(400).json({error:'حدث غير صالح'});
+  try {
+    const col=event==='view'?'views':'clicks';
+    const r=await pool.query("UPDATE video_ads SET "+col+"="+col+"+1 WHERE id=$1 AND status='approved' AND starts_at<=NOW() AND ends_at>NOW() RETURNING id",[id]);
+    if(!r.rowCount)return res.status(404).json({error:'الإعلان غير متاح'});
+    res.json({ok:true});
+  } catch (_) { res.status(500).json({error:'تعذر تسجيل الإحصائية'}); }
+});
+app.get('/api/admin/video-ads',adminOnly,async(_req,res)=>{
+  try {const {rows}=await pool.query("SELECT * FROM video_ads ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,created_at DESC LIMIT 300");res.set('Cache-Control','no-store');res.json(rows);}
+  catch (_) {res.status(500).json({error:'تعذر تحميل طلبات إعلانات الفيديو'});}
+});
+app.patch('/api/admin/video-ads/:id',adminOnly,async(req,res)=>{
+  const id=Number(req.params.id),action=req.body?.action,days=Math.max(1,Math.min(90,Number(req.body?.days)||30));
+  if(!Number.isSafeInteger(id)||id<1||!['approve','reject','pause'].includes(action))return res.status(400).json({error:'إجراء غير صالح'});
+  try {
+    let r;
+    if(action==='approve') r=await pool.query("UPDATE video_ads SET status='approved',starts_at=NOW(),ends_at=NOW()+($2::text||' days')::interval,reviewed_at=NOW() WHERE id=$1 RETURNING id,status,starts_at,ends_at",[id,String(days)]);
+    else r=await pool.query("UPDATE video_ads SET status='rejected',reviewed_at=NOW(),ends_at=CASE WHEN $2='pause' THEN NOW() ELSE ends_at END WHERE id=$1 RETURNING id,status,ends_at",[id,action]);
+    if(!r.rowCount)return res.status(404).json({error:'الإعلان غير موجود'});
+    res.json({ok:true,ad:r.rows[0],message:action==='approve'?'تمت الموافقة على إعلان الفيديو':'تم إيقاف/رفض إعلان الفيديو'});
+  } catch (_) {res.status(500).json({error:'تعذر تحديث إعلان الفيديو'});}
+});
 app.get('/api/settings',async(_req,res)=>{
   try { const {rows}=await pool.query("SELECT key,value FROM store_settings WHERE key IN ('bankak','phone')"); res.json(Object.fromEntries(rows.map(x=>[x.key,x.value]))); }
   catch (_) { res.status(500).json({error:'تعذر تحميل إعدادات المتجر'}); }
