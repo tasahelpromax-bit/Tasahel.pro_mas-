@@ -125,9 +125,18 @@ async function loadSellerAds(){
   }catch(_){}
 }
 async function adminSellers(){
-  try{const rows=await request('/admin/sellers');const pending=rows.filter(x=>x.status==='pending').length;
-    $('adminContent').innerHTML='<div class="section-head"><h3>إدارة البائعين والإعلانات</h3><button class="soft" onclick="adminSellers()">تحديث</button></div><div class="stats"><div><strong>'+rows.length+'</strong><span class="muted">طلبات التسجيل</span></div><div><strong>'+pending+'</strong><span class="muted">بانتظار المراجعة</span></div><div><strong>'+rows.filter(x=>x.ad_status==='active'&&new Date(x.ends_at)>new Date()).length+'</strong><span class="muted">إعلانات نشطة</span></div></div>'+
-    (rows.map(s=>'<div class="row" style="align-items:flex-start"><span><b>'+esc(s.shop_name)+'</b><br><small class="muted">'+esc(s.owner_name)+' • '+esc(s.country)+' • '+esc(s.phone)+'</small><br>'+esc(s.description)+'<br><small class="muted">الحالة: '+(s.status==='pending'?'قيد المراجعة':s.status==='approved'?'مقبول':'مرفوض')+(s.starts_at?' • البداية: '+new Date(s.starts_at).toLocaleDateString('ar'):'')+(s.ends_at?' • الانتهاء: '+new Date(s.ends_at).toLocaleDateString('ar'):'')+'</small></span><span style="display:flex;gap:6px;flex-wrap:wrap">'+(s.status==='pending'?'<button class="primary" onclick="reviewSeller('+Number(s.id)+',\\'approve\\')">موافقة وتفعيل 30 يوماً</button><button class="soft" onclick="reviewSeller('+Number(s.id)+',\\'reject\\')">رفض</button>':'<button class="soft" onclick="reviewSeller('+Number(s.id)+',\\'approve\\')">إعادة تفعيل 30 يوماً</button>')+'</span></div>').join('')||'<p class="muted">لا توجد طلبات تسجيل حتى الآن.</p>'));
+  try{
+    const rows=await request('/admin/sellers');
+    const pending=rows.filter(x=>x.status==='pending').length;
+    const active=rows.filter(x=>x.ad_status==='active'&&new Date(x.ends_at)>new Date()).length;
+    const items=rows.map(s=>{
+      const dates=(s.starts_at?' • البداية: '+new Date(s.starts_at).toLocaleDateString('ar'):'')+(s.ends_at?' • الانتهاء: '+new Date(s.ends_at).toLocaleDateString('ar'):'');
+      const actions=s.status==='pending'
+        ? '<button class="primary" onclick="reviewSeller('+Number(s.id)+', \'approve\')">موافقة وتفعيل 30 يوماً</button> <button class="soft" onclick="reviewSeller('+Number(s.id)+', \'reject\')">رفض</button>'
+        : '<button class="soft" onclick="reviewSeller('+Number(s.id)+', \'approve\')">إعادة تفعيل 30 يوماً</button>';
+      return '<div class="row" style="align-items:flex-start"><span><b>'+esc(s.shop_name)+'</b><br><small class="muted">'+esc(s.owner_name)+' • '+esc(s.country)+' • '+esc(s.phone)+'</small><br>'+esc(s.description)+'<br><small class="muted">الحالة: '+esc(s.status)+dates+'</small></span><span style="display:flex;gap:6px;flex-wrap:wrap">'+actions+'</span></div>';
+    }).join('');
+    $('adminContent').innerHTML='<div class="section-head"><h3>إدارة البائعين والإعلانات</h3><button class="soft" onclick="adminSellers()">تحديث</button></div><div class="stats"><div><strong>'+rows.length+'</strong><span class="muted">طلبات التسجيل</span></div><div><strong>'+pending+'</strong><span class="muted">بانتظار المراجعة</span></div><div><strong>'+active+'</strong><span class="muted">إعلانات نشطة</span></div></div>'+(items||'<p class="muted">لا توجد طلبات تسجيل حتى الآن.</p>');
   }catch(e){$('adminContent').innerHTML='<div class="error">'+esc(e.message)+'</div>'}
 }
 async function reviewSeller(id,action){
