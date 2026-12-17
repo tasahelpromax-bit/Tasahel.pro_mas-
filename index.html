@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102d25"><meta name="description" content="Tasahel Pro Max — تسوق بسهولة من السودان وخارجه"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="/manifest.json"><link rel="icon" href="/logo.jpg" type="image/jpeg"><link rel="apple-touch-icon" href="/logo.jpg">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102d25"><meta name="description" content="Tasahel Pro Max — تسوق بسهولة من السودان وخارجه"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="/manifest.json"><link rel="icon" href="/logo.jpg" type="image/jpeg"><link rel="apple-touch-icon" href="/logo.jpg">
 <title>Tasahel Pro Max | تساهل برو ماكس</title>
 <style>
 :root{--green:#123b30;--green2:#1f654d;--gold:#e8bd69;--ink:#182820;--muted:#718078;--bg:#f5f7f4;--line:#e4ebe5;--white:#fff}
@@ -108,6 +108,56 @@ input,select,textarea{font-size:16px!important}
 .weather-controls select{min-width:150px}
 .weather-status{font-size:12px;color:var(--muted);margin-top:10px}
 @media(max-width:700px){.weather-panel{padding:0 12px}.weather-card{padding:13px}.weather-details{grid-template-columns:repeat(2,minmax(0,1fr))}.weather-main{gap:10px}.weather-temp{font-size:32px}}
+
+/* Android-first responsive polish */
+@supports (padding: max(0px)) {
+ body { padding-left: max(0px, env(safe-area-inset-left)); padding-right: max(0px, env(safe-area-inset-right)); }
+ .top { padding-top: max(10px, env(safe-area-inset-top)); }
+}
+html { scroll-padding-top: 12px; }
+body { -webkit-tap-highlight-color: transparent; }
+button, .install-btn, a { -webkit-user-select: none; user-select: none; }
+button:active { transform: scale(.98); }
+.field { width: 100%; max-width: 100%; }
+img { height: auto; }
+@media (max-width: 700px) {
+ .top { gap: 8px; }
+ .top nav { justify-content: flex-start; overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
+ .top nav button { scroll-snap-align: start; }
+ .install-btn, .notify-btn { min-height: 46px; }
+ .hero { border-radius: 0 0 20px 20px; }
+ .hero-content { width: 100%; }
+ .hero-actions button { min-width: 0; }
+ .section-head h2 { font-size: 22px; }
+ .filters .field, .section-head .field { min-height: 48px; }
+ .grid { align-items: stretch; }
+ .card { display: flex; flex-direction: column; }
+ .card .info { display: flex; flex: 1; flex-direction: column; }
+ .card .info button { margin-top: auto; }
+ .weather-controls { width: 100%; }
+ .weather-controls select, .weather-controls button { flex: 1 1 100%; min-height: 46px; }
+ .market-clock { width: 100%; }
+ .market-clock strong { text-align: start; }
+ .modal { overscroll-behavior: contain; }
+ .dialog { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 360px) {
+ .top nav button { padding-inline: 9px; font-size: 12px; }
+ .grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+ .product-art { height: 100px; }
+ .info button { font-size: 12px; }
+ .market-grid, .weather-details { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+}
+@media (min-width: 701px) and (max-width: 1024px) {
+ .grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+ .wrap { padding-inline: 22px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+ .hero { min-height: 220px; padding-block: 22px; }
+ .modal { align-items: flex-start; }
+ .dialog { max-height: 94dvh; }
+}
+
 </style>
 </head>
 <body>
