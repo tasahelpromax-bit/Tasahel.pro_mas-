@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "Tasahel Pro Max",
+  "short_name": "Tasahel",
+  "description": "متجر تساهل برو ماكس للتسوق من السودان وخارجه",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f7f4",
+  "theme_color": "#102d25",
+  "categories": [
+    "shopping"
+  ],
+  "icons": [
+    {
+      "src": "/logo.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
