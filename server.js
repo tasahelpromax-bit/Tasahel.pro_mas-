@@ -161,6 +161,12 @@ async function initDb() {
     reviewed_at TIMESTAMPTZ
   )`);
   await pool.query('CREATE INDEX IF NOT EXISTS video_ads_status_dates_idx ON video_ads(status,starts_at,ends_at)');
+  await pool.query(`CREATE TABLE IF NOT EXISTS library_books (
+    id BIGSERIAL PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+    file_name TEXT NOT NULL, file_data BYTEA NOT NULL, file_size INTEGER NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query('CREATE INDEX IF NOT EXISTS library_books_created_idx ON library_books(created_at DESC)');
 
 }
 
@@ -187,6 +193,41 @@ app.get('/api/health', async (_req,res) => {
   try { await pool.query('SELECT 1'); res.json({ok:true,database:'connected'}); }
   catch (error) { queueSystemAlert('database-health','تعذر الاتصال بقاعدة البيانات','فشل فحص قاعدة البيانات في متجر Tasahel Pro Max.\nالوقت: '+new Date().toISOString()+'\nالسبب: '+String(error.message||'unknown').slice(0,300)); res.status(503).json({ok:false,database:'unavailable'}); }
 });
+
+const bookUploadLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false });
+app.get('/api/books', async (_req,res) => {
+  try { const {rows}=await pool.query('SELECT id,title,description,file_name,file_size,created_at FROM library_books ORDER BY created_at DESC LIMIT 200'); res.set('Cache-Control','no-store'); res.json(rows); }
+  catch (_) { res.status(500).json({error:'تعذر تحميل مكتبة الكتب'}); }
+});
+app.get('/api/books/:id/download', async (req,res) => {
+  const id=Number(req.params.id);
+  if(!Number.isSafeInteger(id)||id<1) return res.status(400).json({error:'رقم الكتاب غير صالح'});
+  try {
+    const {rows}=await pool.query('SELECT file_name,file_data,file_size FROM library_books WHERE id=$1',[id]);
+    if(!rows.length) return res.status(404).json({error:'الكتاب غير موجود'});
+    const book=rows[0], safeName=String(book.file_name||'book.pdf').replace(/[\\r\\n"]/g,'_');
+    res.set({'Content-Type':'application/pdf','Content-Disposition':"attachment; filename=\"book.pdf\"; filename*=UTF-8''"+encodeURIComponent(safeName),'Content-Length':String(book.file_size),'X-Content-Type-Options':'nosniff','Cache-Control':'private, no-store'});
+    res.send(book.file_data);
+  } catch (_) { res.status(500).json({error:'تعذر تنزيل الكتاب حالياً'}); }
+});
+app.post('/api/admin/books',adminOnly,bookUploadLimiter,async(req,res)=>{
+  const b=req.body||{},title=cleanText(b.title,160),description=cleanText(b.description,1000),fileName=cleanText(b.file_name,180)||'book.pdf';
+  const match=String(b.file_data||'').match(/^data:application\\/pdf;base64,([A-Za-z0-9+/]+={0,2})$/);
+  if(!title||!match) return res.status(400).json({error:'أدخل عنوان الكتاب واختر ملف PDF صالحاً'});
+  const buffer=Buffer.from(match[1],'base64');
+  if(!buffer.length||buffer.length>1250000||buffer.subarray(0,5).toString()!=='%PDF-') return res.status(400).json({error:'يجب أن يكون الملف PDF صالحاً وحجمه لا يتجاوز 1.2 ميجابايت'});
+  try {
+    const {rows}=await pool.query('INSERT INTO library_books(title,description,file_name,file_data,file_size) VALUES($1,$2,$3,$4,$5) RETURNING id,title,description,file_name,file_size,created_at',[title,description,fileName,buffer,buffer.length]);
+    res.status(201).json(rows[0]);
+  } catch (_) { res.status(500).json({error:'تعذر حفظ الكتاب في المكتبة'}); }
+});
+app.delete('/api/admin/books/:id',adminOnly,async(req,res)=>{
+  const id=Number(req.params.id);
+  if(!Number.isSafeInteger(id)||id<1) return res.status(400).json({error:'رقم الكتاب غير صالح'});
+  try { const result=await pool.query('DELETE FROM library_books WHERE id=$1 RETURNING id',[id]); if(!result.rowCount)return res.status(404).json({error:'الكتاب غير موجود'}); res.json({ok:true}); }
+  catch (_) { res.status(500).json({error:'تعذر حذف الكتاب'}); }
+});
+
 app.get('/api/products', async (_req,res) => {
   try {
     const { rows } = await pool.query('SELECT id,name,category,price_sdg,price_usd,emoji,image_url FROM products WHERE active=TRUE ORDER BY created_at DESC');
