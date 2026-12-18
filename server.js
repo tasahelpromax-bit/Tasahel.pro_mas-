@@ -367,7 +367,7 @@ app.post('/api/admin/products',adminOnly,async (req,res)=>{
   const b=req.body||{},name=cleanText(b.name,160);
   const sdg=Number(b.price_sdg),usd=Number(b.price_usd);
   if(!name||!Number.isFinite(sdg)||sdg<0||!Number.isFinite(usd)||usd<0) return res.status(400).json({error:'تحقق من اسم المنتج والأسعار'});
-  try { const r=await pool.query('INSERT INTO products(name,category,price_sdg,price_usd,emoji,image_url) VALUES($1,$2,$3,$4,$5,$6) RETURNING *',[name,cleanText(b.category,80)||'أخرى',sdg,usd,cleanText(b.emoji,12)||'📦',cleanImageUrl(b.image_url)]); void sendPushNotification('offers','منتج جديد في Tasahel Pro Max',name,'/#shop'); res.status(201).json(r.rows[0]); }
+  try { const r=await pool.query('INSERT INTO products(name,category,price_sdg,price_usd,emoji,image_url) VALUES($1,$2,$3,$4,$5,$6) RETURNING *',[name,cleanText(b.category,80)||'أخرى',sdg,usd,cleanText(b.emoji,12)||'📦',cleanImageUrl(b.image_url)]); void sendPushNotification('offers','منتج جديد في Tasahel Pro Max',name,'/#shop'); void sendPushNotification('books','إضافة جديدة إلى المتجر',name,'/#shop'); res.status(201).json(r.rows[0]); }
   catch (_) { res.status(500).json({error:'تعذر حفظ المنتج'}); }
 });
 app.put('/api/admin/products/:id',adminOnly,async(req,res)=>{
