@@ -418,7 +418,7 @@ app.patch('/api/admin/sellers/:id',adminOnly,async(req,res)=>{
   const client=await pool.connect();
   try {
     await client.query('BEGIN');
-    const found=await client.query('SELECT id,status FROM sellers WHERE id=$1 FOR UPDATE',[id]);
+    const found=await client.query('SELECT id,status,shop_name FROM sellers WHERE id=$1 FOR UPDATE',[id]);
     if(!found.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'طلب البائع غير موجود'});}
     if(action==='approve'){
       const existing=await client.query("SELECT id FROM seller_ads WHERE seller_id=$1 AND status='active' AND ends_at>NOW() ORDER BY created_at DESC LIMIT 1",[id]);
@@ -479,6 +479,7 @@ app.patch('/api/admin/video-ads/:id',adminOnly,async(req,res)=>{
     if(action==='approve') r=await pool.query("UPDATE video_ads SET status='approved',starts_at=NOW(),ends_at=NOW()+($2::text||' days')::interval,reviewed_at=NOW() WHERE id=$1 RETURNING id,status,starts_at,ends_at",[id,String(days)]);
     else r=await pool.query("UPDATE video_ads SET status='rejected',reviewed_at=NOW(),ends_at=CASE WHEN $2='pause' THEN NOW() ELSE ends_at END WHERE id=$1 RETURNING id,status,ends_at",[id,action]);
     if(!r.rowCount)return res.status(404).json({error:'الإعلان غير موجود'});
+    if(action==='approve')void sendPushNotification('offers','إعلان فيديو جديد على Tasahel Pro Max',cleanText(r.rows[0].title,120),'/#videoAds');
     res.json({ok:true,ad:r.rows[0],message:action==='approve'?'تمت الموافقة على إعلان الفيديو':'تم إيقاف/رفض إعلان الفيديو'});
   } catch (_) {res.status(500).json({error:'تعذر تحديث إعلان الفيديو'});}
 });
