@@ -216,8 +216,6 @@ app.post('/api/admin/books',adminOnly,bookUploadLimiter,async(req,res)=>{
   if(!title||!dataUrl.startsWith(prefix)) return res.status(400).json({error:'أدخل عنوان الكتاب واختر ملف PDF صالحاً'});
   const encoded=dataUrl.slice(prefix.length);
   if(!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) return res.status(400).json({error:'صيغة ملف PDF غير صالحة'});
-  if(!title||!match) return res.status(400).json({error:'أدخل عنوان الكتاب واختر ملف PDF صالحاً'});
-  const buffer=Buffer.from(match[1],'base64');
   const buffer=Buffer.from(encoded,'base64');
   if(!buffer.length||buffer.length>1250000||buffer.subarray(0,5).toString()!=='%PDF-') return res.status(400).json({error:'يجب أن يكون الملف PDF صالحاً وحجمه لا يتجاوز 1.2 ميجابايت'});
   try {
