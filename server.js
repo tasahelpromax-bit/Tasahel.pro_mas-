@@ -10,7 +10,7 @@ const app = express();
 // Render terminates TLS and forwards one trusted proxy hop.
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
-app.use(helmet({ contentSecurityPolicy: false }));
+app.use(helmet());
 app.use(express.json({ limit: '2mb' }));
 const allowedOrigins = new Set([
   'https://tasahel-pro-max.onrender.com',
@@ -27,7 +27,16 @@ app.use((req, res, next) => {
   if (req.method === 'OPTIONS') return res.sendStatus(origin && !allowedOrigins.has(origin) ? 403 : 204);
   next();
 });
+app.use('/api/admin', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  next();
+});
 app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, limit: 180, standardHeaders: 'draft-7', legacyHeaders: false }));
+const orderSubmitLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false });
+const sellerRegisterLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false });
+const videoAdSubmitLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false });
+const videoEventLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false });
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -88,12 +97,20 @@ async function initDb() {
 }
 
 function adminOnly(req,res,next) {
-  const token = (req.headers.authorization || '').replace(/^Bearer\s+/i,'');
+  const authorization = req.headers.authorization || '';
+  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  if (!match) return res.status(401).json({ error:'يلزم تسجيل دخول الإدارة' });
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
+    const payload = jwt.verify(match[1], JWT_SECRET, {
+      algorithms: ['HS256'],
+      issuer: 'tasahel-pro-max',
+      audience: 'tasahel-admin'
+    });
     if (payload.role !== 'admin') throw new Error('role');
     next();
-  } catch (_) { res.status(401).json({ error:'يلزم تسجيل دخول الإدارة' }); }
+  } catch (_) {
+    res.status(401).json({ error:'انتهت جلسة الإدارة أو أن رمز الدخول غير صالح. سجّل الدخول مجدداً.' });
+  }
 }
 function cleanText(v,max=300) { return String(v ?? '').trim().slice(0,max); }
 function cleanImageUrl(v) { const value=String(v ?? '').trim(); if (/^https?:\/\//i.test(value)) return value.slice(0,1000); if (value.length <= 1600000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(value)) return value; return ''; }
@@ -108,7 +125,7 @@ app.get('/api/products', async (_req,res) => {
     res.json(rows);
   } catch (_) { res.status(500).json({error:'تعذر تحميل المنتجات'}); }
 });
-app.post('/api/orders', async (req,res) => {
+app.post('/api/orders', orderSubmitLimiter, async (req,res) => {
   const b=req.body || {};
   const name=cleanText(b.name,120), phone=cleanText(b.phone,40), address=cleanText(b.address,500);
   const currency=b.currency === 'USD' ? 'USD' : 'SDG';
@@ -159,13 +176,13 @@ app.get('/api/orders/:id/track', async (req,res) => {
     res.json({id:order.id,customer_name:order.customer_name,status:order.status,total:order.total,currency:order.currency,created_at:order.created_at,items:order.items});
   } catch (_) { res.status(500).json({error:'تعذر الاستعلام عن الطلب حالياً'}); }
 });
-const adminLoginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مجدداً.' } });
+const adminLoginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مجدداً.' } });
 app.post('/api/admin/login', adminLoginLimiter, async (req,res) => {
   if (!ADMIN_PASSWORD) return res.status(503).json({error:'لم يتم إعداد كلمة مرور الإدارة على الخادم بعد'});
   const password=String(req.body?.password || '');
   const supplied=Buffer.from(password), expected=Buffer.from(ADMIN_PASSWORD);
   if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied,expected)) return res.status(401).json({error:'كلمة المرور غير صحيحة'});
-  const token=jwt.sign({role:'admin'},JWT_SECRET,{expiresIn:'8h'});
+  const token=jwt.sign({role:'admin'},JWT_SECRET,{expiresIn:'8h',algorithm:'HS256',issuer:'tasahel-pro-max',audience:'tasahel-admin'});
   res.json({token,expiresIn:28800});
 });
 app.get('/api/admin/orders',adminOnly,async (_req,res)=>{
@@ -235,7 +252,7 @@ app.delete('/api/admin/products/:id',adminOnly,async(req,res)=>{
   catch (_) { res.status(500).json({error:'تعذر حذف المنتج'}); }
 });
 
-app.post('/api/sellers/register', async (req,res) => {
+app.post('/api/sellers/register', sellerRegisterLimiter, async (req,res) => {
   const b=req.body||{}, shop=cleanText(b.shop_name,140), owner=cleanText(b.owner_name,120);
   const phone=cleanText(b.phone,40), country=cleanText(b.country,100), currency=b.currency==='USD'?'USD':'SDG';
   const price=b.product_price===''||b.product_price==null?null:Number(b.product_price);
@@ -289,7 +306,7 @@ function validVideoUrl(value) {
     return /(^|\.)youtube\.com$|(^|\.)youtu\.be$|(^|\.)vimeo\.com$/.test(host) || /\.(mp4|webm|ogg)$/i.test(u.pathname);
   } catch (_) { return false; }
 }
-app.post('/api/video-ads', async(req,res)=>{
+app.post('/api/video-ads', videoAdSubmitLimiter, async(req,res)=>{
   const b=req.body||{},title=cleanText(b.title,140),seller=cleanText(b.seller_name,120),
     phone=cleanText(b.phone,40),description=cleanText(b.description,600),url=String(b.video_url||'').trim().slice(0,1000);
   if(!title||!seller||!phone||!validVideoUrl(url)) return res.status(400).json({error:'أكمل البيانات وأدخل رابط فيديو HTTPS من YouTube أو Vimeo أو ملف MP4/WebM/OGG صالح.'});
@@ -304,7 +321,7 @@ app.get('/api/video-ads',async(_req,res)=>{
     res.set('Cache-Control','no-store');res.json(rows);
   } catch (_) { res.status(500).json({error:'تعذر تحميل إعلانات الفيديو'}); }
 });
-app.post('/api/video-ads/:id/:event',async(req,res)=>{
+app.post('/api/video-ads/:id/:event',videoEventLimiter,async(req,res)=>{
   const id=Number(req.params.id),event=req.params.event;
   if(!Number.isSafeInteger(id)||id<1||!['view','click'].includes(event))return res.status(400).json({error:'حدث غير صالح'});
   try {
@@ -409,7 +426,8 @@ app.post('/api/marketing-assistant', marketingLimiter, async (req,res) => {
   }
 });
 
-app.use(express.static(path.join(__dirname)));
-app.get('*',(_req,res)=>res.sendFile(path.join(__dirname,'index.html')));
+// This service is API-only. Never publish the repository root (which contains server source).
+app.use('/api', (_req,res) => res.status(404).json({error:'المسار غير موجود'}));
+app.use((_req,res) => res.status(404).json({error:'المسار غير موجود'}));
 const port=process.env.PORT||3000;
 initDb().then(()=>app.listen(port,()=>console.log('Tasahel Pro Max listening on '+port))).catch(e=>{console.error(e.message);process.exit(1);});
