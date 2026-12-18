@@ -5,6 +5,7 @@ const rateLimit = require('express-rate-limit');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { Pool } = require('pg');
+const webpush = require('web-push');
 
 const app = express();
 // Render terminates TLS and forwards one trusted proxy hop.
@@ -167,6 +168,8 @@ async function initDb() {
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
   await pool.query('CREATE INDEX IF NOT EXISTS library_books_created_idx ON library_books(created_at DESC)');
+  await pool.query(`CREATE TABLE IF NOT EXISTS push_subscriptions (id BIGSERIAL PRIMARY KEY, endpoint TEXT NOT NULL UNIQUE, subscription JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+  await pool.query("INSERT INTO store_settings(key,value) VALUES ('notify_offers','true'),('notify_books','true'),('notify_admin','true'),('notify_updates','true') ON CONFLICT(key) DO NOTHING");
 
 }
 
@@ -187,6 +190,27 @@ function adminOnly(req,res,next) {
   }
 }
 function cleanText(v,max=300) { return String(v ?? '').trim().slice(0,max); }
+const PUSH_CATEGORIES = ['offers','books','admin','updates'];
+const PUSH_SETTING_KEYS = PUSH_CATEGORIES.map(x=>'notify_'+x);
+function pushConfigured(){return Boolean(process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY);}
+function configurePush(){if(pushConfigured())webpush.setVapidDetails('mailto:'+ALERT_EMAIL,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);}
+async function sendPushNotification(category,title,body,url='/'){
+  if(!PUSH_CATEGORIES.includes(category)||!pushConfigured())return {sent:0,skipped:true};
+  configurePush();
+  const setting=await pool.query('SELECT value FROM store_settings WHERE key=$1',['notify_'+category]);
+  if(setting.rows[0]?.value!=='true')return {sent:0,disabled:true};
+  const {rows}=await pool.query('SELECT id,endpoint,subscription FROM push_subscriptions');
+  let sent=0;
+  await Promise.all(rows.map(async row=>{try{await webpush.sendNotification(row.subscription,JSON.stringify({title:String(title).slice(0,100),body:String(body).slice(0,240),url:String(url).startsWith('/')?url:'/'}));sent++;}catch(error){if(error.statusCode===404||error.statusCode===410)await pool.query('DELETE FROM push_subscriptions WHERE id=$1',[row.id]).catch(()=>{});}}));
+  return {sent};
+}
+const pushSubscribeLimiter=rateLimit({windowMs:60*60*1000,limit:10,standardHeaders:'draft-7',legacyHeaders:false});
+app.get('/api/push/public-key',(_req,res)=>{if(!pushConfigured())return res.status(503).json({error:'خدمة الإشعارات لم تكتمل إعداداتها بعد'});res.set('Cache-Control','no-store');res.json({publicKey:process.env.VAPID_PUBLIC_KEY});});
+app.post('/api/push/subscribe',pushSubscribeLimiter,async(req,res)=>{const sub=req.body?.subscription;if(!sub?.endpoint||!sub?.keys?.p256dh||!sub?.keys?.auth||!String(sub.endpoint).startsWith('https://'))return res.status(400).json({error:'بيانات الاشتراك غير صالحة'});try{await pool.query('INSERT INTO push_subscriptions(endpoint,subscription) VALUES($1,$2) ON CONFLICT(endpoint) DO UPDATE SET subscription=EXCLUDED.subscription,updated_at=NOW()',[String(sub.endpoint).slice(0,2000),JSON.stringify(sub)]);res.status(201).json({ok:true});}catch(_){res.status(500).json({error:'تعذر حفظ اشتراك الإشعارات'});}});
+app.post('/api/push/unsubscribe',async(req,res)=>{const endpoint=String(req.body?.endpoint||'');if(!endpoint.startsWith('https://'))return res.status(400).json({error:'عنوان الاشتراك غير صالح'});try{await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[endpoint]);res.json({ok:true});}catch(_){res.status(500).json({error:'تعذر إلغاء الاشتراك'});}});
+app.get('/api/admin/notifications',adminOnly,async(_req,res)=>{try{const {rows}=await pool.query('SELECT key,value FROM store_settings WHERE key=ANY($1::text[])', [PUSH_SETTING_KEYS]);const settings=Object.fromEntries(PUSH_CATEGORIES.map(c=>[c,rows.find(r=>r.key==='notify_'+c)?.value==='true']));const count=await pool.query('SELECT COUNT(*)::int AS count FROM push_subscriptions');res.set('Cache-Control','no-store');res.json({settings,subscribers:count.rows[0].count,configured:pushConfigured()});}catch(_){res.status(500).json({error:'تعذر تحميل إعدادات الإشعارات'});}});
+app.put('/api/admin/notifications',adminOnly,async(req,res)=>{const settings=req.body?.settings||{};try{for(const category of PUSH_CATEGORIES){const value=settings[category]===true?'true':'false';await pool.query('INSERT INTO store_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value',['notify_'+category,value]);}res.json({ok:true});}catch(_){res.status(500).json({error:'تعذر حفظ إعدادات الإشعارات'});}});
+app.post('/api/admin/notifications/send',adminOnly,async(req,res)=>{const category=String(req.body?.category||''),title=cleanText(req.body?.title,100),body=cleanText(req.body?.body,240),url=cleanText(req.body?.url,300)||'/';if(!PUSH_CATEGORIES.includes(category)||!title||!body)return res.status(400).json({error:'اختر نوع الإشعار وأدخل العنوان والرسالة'});try{const result=await sendPushNotification(category,title,body,url);if(result.skipped)return res.status(503).json({error:'مفاتيح الإشعارات غير مهيأة على الخادم'});if(result.disabled)return res.status(409).json({error:'هذا النوع من الإشعارات معطّل من إعدادات الإدارة'});res.json({ok:true,sent:result.sent});}catch(_){res.status(500).json({error:'تعذر إرسال الإشعار'});}});
 function cleanImageUrl(v) { const value=String(v ?? '').trim(); if (/^https?:\/\//i.test(value)) return value.slice(0,1000); if (value.length <= 1600000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(value)) return value; return ''; }
 
 app.get('/api/health', async (_req,res) => {
@@ -220,6 +244,7 @@ app.post('/api/admin/books',adminOnly,bookUploadLimiter,async(req,res)=>{
   if(!buffer.length||buffer.length>1250000||buffer.subarray(0,5).toString()!=='%PDF-') return res.status(400).json({error:'يجب أن يكون الملف PDF صالحاً وحجمه لا يتجاوز 1.2 ميجابايت'});
   try {
     const {rows}=await pool.query('INSERT INTO library_books(title,description,file_name,file_data,file_size) VALUES($1,$2,$3,$4,$5) RETURNING id,title,description,file_name,file_size,created_at',[title,description,fileName,buffer,buffer.length]);
+    void sendPushNotification('books','كتاب جديد في مكتبة Tasahel Pro Max',title,'/#books');
     res.status(201).json(rows[0]);
   } catch (_) { res.status(500).json({error:'تعذر حفظ الكتاب في المكتبة'}); }
 });
@@ -342,7 +367,7 @@ app.post('/api/admin/products',adminOnly,async (req,res)=>{
   const b=req.body||{},name=cleanText(b.name,160);
   const sdg=Number(b.price_sdg),usd=Number(b.price_usd);
   if(!name||!Number.isFinite(sdg)||sdg<0||!Number.isFinite(usd)||usd<0) return res.status(400).json({error:'تحقق من اسم المنتج والأسعار'});
-  try { const r=await pool.query('INSERT INTO products(name,category,price_sdg,price_usd,emoji,image_url) VALUES($1,$2,$3,$4,$5,$6) RETURNING *',[name,cleanText(b.category,80)||'أخرى',sdg,usd,cleanText(b.emoji,12)||'📦',cleanImageUrl(b.image_url)]); res.status(201).json(r.rows[0]); }
+  try { const r=await pool.query('INSERT INTO products(name,category,price_sdg,price_usd,emoji,image_url) VALUES($1,$2,$3,$4,$5,$6) RETURNING *',[name,cleanText(b.category,80)||'أخرى',sdg,usd,cleanText(b.emoji,12)||'📦',cleanImageUrl(b.image_url)]); void sendPushNotification('offers','منتج جديد في Tasahel Pro Max',name,'/#shop'); res.status(201).json(r.rows[0]); }
   catch (_) { res.status(500).json({error:'تعذر حفظ المنتج'}); }
 });
 app.put('/api/admin/products/:id',adminOnly,async(req,res)=>{
@@ -403,7 +428,7 @@ app.patch('/api/admin/sellers/:id',adminOnly,async(req,res)=>{
       await client.query("UPDATE sellers SET status='rejected',reviewed_at=NOW() WHERE id=$1",[id]);
       await client.query("UPDATE seller_ads SET status='paused' WHERE seller_id=$1 AND status='active'",[id]);
     }
-    await client.query('COMMIT'); res.json({ok:true,message:action==='approve'?'تمت الموافقة وتفعيل الإعلان لمدة 30 يوماً':'تم رفض الطلب'});
+    await client.query('COMMIT'); if(action==='approve')void sendPushNotification('offers','عرض جديد على Tasahel Pro Max','تم نشر إعلان '+cleanText(found.rows[0].shop_name,120),'/#sellerAds'); res.json({ok:true,message:action==='approve'?'تمت الموافقة وتفعيل الإعلان لمدة 30 يوماً':'تم رفض الطلب'});
   } catch (_) { await client.query('ROLLBACK'); res.status(500).json({error:'تعذر تحديث طلب البائع'}); }
   finally { client.release(); }
 });
