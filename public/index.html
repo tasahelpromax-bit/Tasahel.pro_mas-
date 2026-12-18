@@ -181,8 +181,8 @@ img { height: auto; }
   </div>
  </div>
  <div class="market-card" style="margin-top:12px">
-  <div class="market-top"><div><h2 style="margin:0 0 6px">💱 أسعار تداول العملات مقابل الجنيه السوداني</h2><div class="muted">أسعار إرشادية محدثة من بيانات السوق والبنوك المتاحة</div><div id="currencyUpdated" class="muted" style="font-size:12px;margin-top:5px">جارٍ الاتصال بمصدر البيانات...</div></div><span class="promo-tag">أسعار استرشادية</span></div>
-  <div class="market-grid" id="marketRates"><div class="market-rate">جارٍ تحميل الأسعار...</div></div>
+  <div class="market-top"><div><h2 style="margin:0 0 6px">💱 أسعار تداول العملات مقابل الجنيه السوداني</h2><div class="muted">السوق الموازي وأسعار البنوك — بيانات إرشادية</div><div id="currencyUpdated" class="muted" style="font-size:12px;margin-top:5px" role="status" aria-live="polite">جارٍ الاتصال بمصدر البيانات...</div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="promo-tag">أسعار استرشادية</span><button class="soft" type="button" onclick="loadCurrencyRates()">↻ تحديث الأسعار</button></div></div>
+  <div id="marketRates"><div class="market-rate">جارٍ تحميل الأسعار...</div></div>
   <div class="market-tools">
    <label>المبلغ<input class="field" id="fxAmount" type="number" min="0" step="any" value="1" oninput="calculateFx()"></label>
    <label>العملة<select class="field" id="fxCurrency" onchange="calculateFx()"><option value="USD">الدولار الأمريكي USD</option><option value="SAR">الريال السعودي SAR</option><option value="AED">الدرهم الإماراتي AED</option><option value="EGP">الجنيه المصري EGP</option><option value="EUR">اليورو EUR</option><option value="QAR">الريال القطري QAR</option><option value="KWD">الدينار الكويتي KWD</option><option value="OMR">الريال العماني OMR</option><option value="LYD">الدينار الليبي LYD</option></select></label>
@@ -493,29 +493,20 @@ const fxCurrencyNames={USD:'الدولار الأمريكي',SAR:'الريال �
 function updateSudanClock(){const now=new Date();$('sudanClock').textContent=new Intl.DateTimeFormat('ar',{timeZone:'Africa/Khartoum',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(now);$('sudanDate').textContent=new Intl.DateTimeFormat('ar-SD',{timeZone:'Africa/Khartoum',weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(now)}
 function calculateFx(){const amount=Math.max(0,Number($('fxAmount')?.value)||0),code=$('fxCurrency')?.value||'USD',rate=fxSellRates[code]||0;$('fxResult').textContent=rate?new Intl.NumberFormat('ar',{maximumFractionDigits:2}).format(amount*rate)+' جنيه سوداني تقريباً':'لا تتوفر بيانات حديثة لهذه العملة حالياً'}
 function renderMarketRates(payload){
- const raw=payload?.rates??payload?.data?.rates??payload?.data??payload;
- let rows=Array.isArray(raw)?raw:(raw&&typeof raw==='object'?Object.entries(raw).map(([code,v])=>({code,...(typeof v==='object'?v:{})})):[]);
- const normalized=[];
- for(const row of rows){
-  if(!row||typeof row!=='object')continue;
-  const code=String(row.code??row.currency_code??row.currency??row.symbol??'').toUpperCase();
-  const buy=Number(row.buy??row.buy_rate??row.purchase_rate??row.bid);
-  const sell=Number(row.sell??row.sell_rate??row.selling_rate??row.ask);
-  if(/^[A-Z]{3}$/.test(code)&&(Number.isFinite(buy)||Number.isFinite(sell))){
-   normalized.push({code,buy:Number.isFinite(buy)?buy:null,sell:Number.isFinite(sell)?sell:null,kind:String(row.market??row.market_type??row.type??row.source_type??'').toLowerCase()});
-  }
- }
- const preferred=normalized.filter(r=>/parallel|black|مواز|سوق/.test(r.kind));
- const chosen=preferred.length?preferred:normalized;
- const unique=new Map();chosen.forEach(r=>{const old=unique.get(r.code);if(!old||r.sell!==null)unique.set(r.code,r)});
- const list=[...unique.values()];
- if(!list.length)throw new Error('لم يرجع المصدر قائمة أسعار معروفة');
+ const root=payload?.rates??payload?.data?.rates??payload?.data?.data??payload?.data??payload;
+ const rows=[];
+ const add=(v,kind='')=>{if(Array.isArray(v)){v.forEach(x=>x&&typeof x==='object'&&rows.push({...x,__kind:String(x.market??x.market_type??x.type??x.source_type??kind).toLowerCase()}));return}if(v&&typeof v==='object'){const keys=Object.keys(v);if(keys.some(k=>/parallel|black|bank|مواز|بنك|سوق/i.test(k))){Object.entries(v).forEach(([k,x])=>add(x,k));return}Object.entries(v).forEach(([code,x])=>x&&typeof x==='object'&&rows.push({code,...x,__kind:String(x.market??x.market_type??x.type??kind).toLowerCase()}))}};
+ add(root);
+ const data=rows.map(x=>{const code=String(x.code??x.currency_code??x.currency?.code??x.currency??x.symbol??'').toUpperCase();const b=x.buy??x.buy_rate??x.purchase_rate??x.bid;const a=x.sell??x.sell_rate??x.selling_rate??x.ask;const buy=b==null||b===''?null:Number(b),sell=a==null||a===''?null:Number(a);return {code,buy,sell,kind:x.__kind,date:x.date??x.updated_at??''}}).filter(x=>/^[A-Z]{3}$/.test(x.code)&&[x.buy,x.sell].some(n=>n!==null&&Number.isFinite(n)));
+ if(!data.length)throw new Error('تنسيق الأسعار الواردة من المصدر غير معروف');
+ const parallel=data.filter(x=>/parallel|black|مواز|سوق/.test(x.kind)),banks=data.filter(x=>/bank|بنك|official/.test(x.kind)),other=data.filter(x=>!parallel.includes(x)&&!banks.includes(x));
  const fmt=n=>new Intl.NumberFormat('ar',{maximumFractionDigits:2}).format(n);
- $('marketRates').innerHTML=list.map(r=>{const name=fxCurrencyNames[r.code]||r.code;if(r.sell!==null)fxSellRates[r.code]=r.sell;return '<div class="market-rate"><b>'+r.code+' · '+name+'</b>'+(r.buy!==null?'<span>شراء: '+fmt(r.buy)+' جنيه</span>':'')+(r.sell!==null?'<span>بيع: '+fmt(r.sell)+' جنيه</span>':'<span>سعر البيع غير متوفر</span>')+'</div>'}).join('');
- const select=$('fxCurrency'),current=select.value;select.innerHTML=list.filter(r=>r.sell!==null).map(r=>'<option value="'+r.code+'">'+(fxCurrencyNames[r.code]||r.code)+' '+r.code+'</option>').join('');if([...select.options].some(o=>o.value===current))select.value=current;
- const stamp=payload?.source_updated_at??payload?.updated_at??payload?.fetched_at??payload?.date??'وقت التحديث غير محدد';
- $('currencyUpdated').textContent='آخر تحديث من المصدر: '+stamp;
- calculateFx();
+ const group=(title,list)=>!list.length?'':'<h3 style="margin:18px 0 8px;color:var(--green)">'+title+'</h3><div class="market-grid">'+[...new Map(list.map(x=>[x.code,x])).values()].map(x=>'<div class="market-rate"><b>'+x.code+' · '+(fxCurrencyNames[x.code]||x.code)+'</b>'+(x.buy!==null&&Number.isFinite(x.buy)?'<span>شراء: '+fmt(x.buy)+' جنيه</span>':'')+(x.sell!==null&&Number.isFinite(x.sell)?'<span>بيع: '+fmt(x.sell)+' جنيه</span>':'')+'</div>').join('')+'</div>';
+ $('marketRates').innerHTML=group('السوق الموازي',parallel)+group('أسعار البنوك',banks)+group('أسعار أخرى من المصدر',other);
+ const preferred=parallel.length?parallel:(other.length?other:banks),rates=new Map(preferred.filter(x=>x.sell!==null&&Number.isFinite(x.sell)).map(x=>[x.code,x.sell]));
+ Object.keys(fxSellRates).forEach(k=>delete fxSellRates[k]);rates.forEach((v,k)=>fxSellRates[k]=v);
+ const select=$('fxCurrency'),current=select.value,opts=[...rates.keys()];select.innerHTML=opts.map(c=>'<option value="'+c+'">'+(fxCurrencyNames[c]||c)+' '+c+'</option>').join('');if(opts.includes(current))select.value=current;
+ $('currencyUpdated').textContent='آخر تحديث: '+(payload?.source_updated_at??payload?.updated_at??payload?.fetched_at??payload?.date??'وقت التحديث غير محدد')+' · Rate Sudan';calculateFx();
 }
 async function loadCurrencyRates(){
  const status=$('currencyUpdated');status.textContent='جارٍ جلب أحدث الأسعار...';
