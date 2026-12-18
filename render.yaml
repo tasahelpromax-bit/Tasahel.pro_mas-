@@ -49,13 +49,3 @@ services:
       - path: /*
         name: Cache-Control
         value: "no-cache"
-  - type: web
-    name: Tasahel-pro-mas
-    runtime: node
-    repo: https://github.com/tasahelpromax-bit/Tasahel.pro_mas-
-    branch: main
-    plan: free
-    region: oregon
-    buildCommand: yarn
-    startCommand: yarn start
-    healthCheckPath: /api/health
