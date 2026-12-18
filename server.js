@@ -12,6 +12,70 @@ app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(helmet());
 app.use(express.json({ limit: '2mb' }));
+const nodemailer = require('nodemailer');
+const ALERT_EMAIL = process.env.ALERT_EMAIL || 'Tasahelpromax@gmail.com';
+let mailTransport = null;
+let mailTransportKey = '';
+const alertCooldown = new Map();
+
+async function sendSystemAlert(subject, message) {
+  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
+  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
+    console.error('[ALERT_EMAIL_NOT_CONFIGURED]', subject);
+    return false;
+  }
+  const key = [SMTP_HOST, SMTP_PORT || '587', SMTP_USER, SMTP_PASS].join('|');
+  if (!mailTransport || mailTransportKey !== key) {
+    mailTransport = nodemailer.createTransport({
+      host: SMTP_HOST,
+      port: Number(SMTP_PORT || 587),
+      secure: Number(SMTP_PORT || 587) === 465,
+      auth: { user: SMTP_USER, pass: SMTP_PASS },
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000
+    });
+    mailTransportKey = key;
+  }
+  try {
+    await mailTransport.sendMail({
+      from: process.env.ALERT_FROM || SMTP_USER,
+      to: ALERT_EMAIL,
+      subject: '[Tasahel Pro Max] ' + String(subject).slice(0, 150),
+      text: String(message).slice(0, 5000)
+    });
+    return true;
+  } catch (error) {
+    console.error('[ALERT_EMAIL_SEND_FAILED]', error.message);
+    return false;
+  }
+}
+
+function queueSystemAlert(key, subject, message) {
+  const now = Date.now();
+  const last = alertCooldown.get(key) || 0;
+  if (now - last < 5 * 60 * 1000) return;
+  alertCooldown.set(key, now);
+  void sendSystemAlert(subject, message);
+}
+
+// Notify the store owner about server-side HTTP failures (5xx), without exposing secrets.
+app.use((req, res, next) => {
+  const startedAt = Date.now();
+  res.on('finish', () => {
+    if (res.statusCode >= 500) {
+      const route = String(req.path || '/').slice(0, 180);
+      queueSystemAlert('http:' + res.statusCode + ':' + route,
+        'خطأ في الخادم HTTP ' + res.statusCode,
+        'حدث خطأ في متجر Tasahel Pro Max.\nالمسار: ' + route +
+        '\nالطريقة: ' + req.method + '\nالحالة: ' + res.statusCode +
+        '\nالمدة: ' + (Date.now() - startedAt) + 'ms' +
+        '\nالوقت: ' + new Date().toISOString());
+    }
+  });
+  next();
+});
+
 const allowedOrigins = new Set([
   'https://tasahel-pro-max.onrender.com',
   'https://tasahel-pro-max-70su.onrender.com'
@@ -121,7 +185,7 @@ function cleanImageUrl(v) { const value=String(v ?? '').trim(); if (/^https?:\/\
 
 app.get('/api/health', async (_req,res) => {
   try { await pool.query('SELECT 1'); res.json({ok:true,database:'connected'}); }
-  catch (_) { res.status(503).json({ok:false,database:'unavailable'}); }
+  catch (error) { queueSystemAlert('database-health','تعذر الاتصال بقاعدة البيانات','فشل فحص قاعدة البيانات في متجر Tasahel Pro Max.\nالوقت: '+new Date().toISOString()+'\nالسبب: '+String(error.message||'unknown').slice(0,300)); res.status(503).json({ok:false,database:'unavailable'}); }
 });
 app.get('/api/products', async (_req,res) => {
   try {
