@@ -205,16 +205,20 @@ app.get('/api/books/:id/download', async (req,res) => {
   try {
     const {rows}=await pool.query('SELECT file_name,file_data,file_size FROM library_books WHERE id=$1',[id]);
     if(!rows.length) return res.status(404).json({error:'الكتاب غير موجود'});
-    const book=rows[0], safeName=String(book.file_name||'book.pdf').replace(/[\\r\\n"]/g,'_');
+    const book=rows[0], safeName=String(book.file_name||'book.pdf').replace(/[\r\n"]/g,'_');
     res.set({'Content-Type':'application/pdf','Content-Disposition':"attachment; filename=\"book.pdf\"; filename*=UTF-8''"+encodeURIComponent(safeName),'Content-Length':String(book.file_size),'X-Content-Type-Options':'nosniff','Cache-Control':'private, no-store'});
     res.send(book.file_data);
   } catch (_) { res.status(500).json({error:'تعذر تنزيل الكتاب حالياً'}); }
 });
 app.post('/api/admin/books',adminOnly,bookUploadLimiter,async(req,res)=>{
   const b=req.body||{},title=cleanText(b.title,160),description=cleanText(b.description,1000),fileName=cleanText(b.file_name,180)||'book.pdf';
-  const match=String(b.file_data||'').match(/^data:application\\/pdf;base64,([A-Za-z0-9+/]+={0,2})$/);
+  const dataUrl=String(b.file_data||''), prefix='data:application/pdf;base64,';
+  if(!title||!dataUrl.startsWith(prefix)) return res.status(400).json({error:'أدخل عنوان الكتاب واختر ملف PDF صالحاً'});
+  const encoded=dataUrl.slice(prefix.length);
+  if(!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) return res.status(400).json({error:'صيغة ملف PDF غير صالحة'});
   if(!title||!match) return res.status(400).json({error:'أدخل عنوان الكتاب واختر ملف PDF صالحاً'});
   const buffer=Buffer.from(match[1],'base64');
+  const buffer=Buffer.from(encoded,'base64');
   if(!buffer.length||buffer.length>1250000||buffer.subarray(0,5).toString()!=='%PDF-') return res.status(400).json({error:'يجب أن يكون الملف PDF صالحاً وحجمه لا يتجاوز 1.2 ميجابايت'});
   try {
     const {rows}=await pool.query('INSERT INTO library_books(title,description,file_name,file_data,file_size) VALUES($1,$2,$3,$4,$5) RETURNING id,title,description,file_name,file_size,created_at',[title,description,fileName,buffer,buffer.length]);
