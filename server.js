@@ -786,6 +786,12 @@ app.post('/api/marketing-assistant', marketingLimiter, async (req,res) => {
   }
 });
 
+// Serve only Google's ownership-verification file; do not expose repository files.
+app.get('/googlef9d8b21517e6ea48.html', (_req,res) => {
+  res.set('Cache-Control','no-store');
+  res.type('html').send('google-site-verification: googlef9d8b21517e6ea48.html');
+});
+
 // This service is API-only. Never publish the repository root (which contains server source).
 app.use('/api', (_req,res) => res.status(404).json({error:'المسار غير موجود'}));
 app.use((_req,res) => res.status(404).json({error:'المسار غير موجود'}));
