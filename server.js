@@ -20,9 +20,43 @@ let mailTransportKey = '';
 const alertCooldown = new Map();
 
 async function sendSystemAlert(subject, message) {
+  const mailSubject = '[Tasahel Pro Max] ' + String(subject).slice(0, 150);
+  const mailText = String(message).slice(0, 5000);
+
+  // Render Free blocks outbound SMTP ports; use Resend's HTTPS API when configured.
+  if (process.env.RESEND_API_KEY) {
+    try {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + process.env.RESEND_API_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: process.env.RESEND_FROM || 'Tasahel Pro Max <onboarding@resend.dev>',
+          to: [ALERT_EMAIL],
+          subject: mailSubject,
+          text: mailText
+        }),
+        signal: AbortSignal.timeout(15000)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        console.error('[ALERT_EMAIL_SEND_FAILED] Resend HTTP ' + response.status + ': ' + String(result.message || result.name || 'request rejected').slice(0, 240));
+        return false;
+      }
+      console.log('[ALERT_EMAIL_SENT] provider=resend id=' + String(result.id || 'accepted').slice(0, 100));
+      return true;
+    } catch (error) {
+      console.error('[ALERT_EMAIL_SEND_FAILED] Resend: ' + String(error.message || 'request failed').slice(0, 240));
+      return false;
+    }
+  }
+
+  // Retain SMTP as a fallback for non-Render environments.
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
-    console.error('[ALERT_EMAIL_NOT_CONFIGURED]', subject);
+    console.error('[ALERT_EMAIL_NOT_CONFIGURED] Set RESEND_API_KEY to enable email alerts on Render Free.');
     return false;
   }
   const key = [SMTP_HOST, SMTP_PORT || '587', SMTP_USER, SMTP_PASS].join('|');
@@ -42,12 +76,13 @@ async function sendSystemAlert(subject, message) {
     await mailTransport.sendMail({
       from: process.env.ALERT_FROM || SMTP_USER,
       to: ALERT_EMAIL,
-      subject: '[Tasahel Pro Max] ' + String(subject).slice(0, 150),
-      text: String(message).slice(0, 5000)
+      subject: mailSubject,
+      text: mailText
     });
+    console.log('[ALERT_EMAIL_SENT] provider=smtp');
     return true;
   } catch (error) {
-    console.error('[ALERT_EMAIL_SEND_FAILED]', error.message);
+    console.error('[ALERT_EMAIL_SEND_FAILED] SMTP: ' + String(error.message || 'send failed').slice(0, 240));
     return false;
   }
 }
