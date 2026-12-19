@@ -170,6 +170,37 @@ async function initDb() {
   await pool.query('CREATE INDEX IF NOT EXISTS library_books_created_idx ON library_books(created_at DESC)');
   await pool.query(`CREATE TABLE IF NOT EXISTS push_subscriptions (id BIGSERIAL PRIMARY KEY, endpoint TEXT NOT NULL UNIQUE, subscription JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
   await pool.query("INSERT INTO store_settings(key,value) VALUES ('notify_offers','true'),('notify_books','true'),('notify_admin','true'),('notify_updates','true') ON CONFLICT(key) DO NOTHING");
+  await pool.query(`CREATE TABLE IF NOT EXISTS loyalty_ledger (
+    id BIGSERIAL PRIMARY KEY,
+    order_id BIGINT NOT NULL UNIQUE REFERENCES orders(id) ON DELETE CASCADE,
+    phone TEXT NOT NULL,
+    points INTEGER NOT NULL CHECK(points >= 0),
+    currency TEXT NOT NULL CHECK(currency IN ('SDG','USD')),
+    order_total NUMERIC(14,2) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query('CREATE INDEX IF NOT EXISTS loyalty_ledger_phone_idx ON loyalty_ledger(phone,created_at DESC)');
+  await pool.query(`CREATE TABLE IF NOT EXISTS affiliate_partners (
+    id BIGSERIAL PRIMARY KEY, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+    phone TEXT NOT NULL, commission_rate NUMERIC(5,2) NOT NULL CHECK(commission_rate > 0 AND commission_rate <= 30),
+    active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS affiliate_commissions (
+    id BIGSERIAL PRIMARY KEY, affiliate_id BIGINT NOT NULL REFERENCES affiliate_partners(id),
+    order_id BIGINT NOT NULL UNIQUE REFERENCES orders(id) ON DELETE CASCADE,
+    amount NUMERIC(14,2) NOT NULL CHECK(amount >= 0), currency TEXT NOT NULL CHECK(currency IN ('SDG','USD')),
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','paid','rejected')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), reviewed_at TIMESTAMPTZ
+  )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS order_risk_alerts (
+    id BIGSERIAL PRIMARY KEY, order_id BIGINT NOT NULL UNIQUE REFERENCES orders(id) ON DELETE CASCADE,
+    risk_score INTEGER NOT NULL DEFAULT 0, reasons JSONB NOT NULL DEFAULT '[]'::jsonb,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','reviewed','false_positive')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), reviewed_at TIMESTAMPTZ
+  )`);
+  await pool.query('CREATE INDEX IF NOT EXISTS order_risk_alerts_status_idx ON order_risk_alerts(status,created_at DESC)');
+  await pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS affiliate_code TEXT');
+  await pool.query('CREATE INDEX IF NOT EXISTS affiliate_commissions_status_idx ON affiliate_commissions(status,created_at DESC)');
 
 }
 
@@ -284,13 +315,32 @@ app.post('/api/orders', orderSubmitLimiter, async (req,res) => {
     const discount=total*couponPercent/100;
     total=Math.max(0,total-discount);
     const orderNotes=[cleanText(b.notes,1000),couponCode?'Coupon '+couponCode+' ('+couponPercent+'% discount)':''].filter(Boolean).join(' | ').slice(0,1000);
+    const affiliateCode=cleanText(b.affiliate_code,24).toUpperCase();
+    let affiliate=null;
+    if(affiliateCode){
+      const found=await client.query('SELECT id,phone FROM affiliate_partners WHERE code=$1 AND active=TRUE',[affiliateCode]);
+      if(!found.rowCount) throw new Error('رمز الإحالة غير صالح أو غير نشط');
+      affiliate=found.rows[0];
+    }
+    const recent=await client.query("SELECT COUNT(*)::int AS count FROM orders WHERE phone=$1 AND created_at>NOW()-INTERVAL '10 minutes'",[phone]);
+    const reasons=[];
+    if(recent.rows[0].count>=2)reasons.push('تكرار عدة طلبات من رقم الهاتف خلال 10 دقائق');
+    const quantity=verified.reduce((sum,item)=>sum+item.qty,0);
+    if(quantity>=20)reasons.push('كمية إجمالية كبيرة في طلب واحد');
+    if((currency==='USD'&&total>=5000)||(currency==='SDG'&&total>=100000000))reasons.push('قيمة الطلب مرتفعة وتستحق التحقق');
+    const duplicate=await client.query("SELECT id FROM orders WHERE phone=$1 AND total=$2 AND currency=$3 AND created_at>NOW()-INTERVAL '2 minutes' LIMIT 1",[phone,total,currency]);
+    if(duplicate.rowCount)reasons.push('طلب مشابه جداً من رقم الهاتف نفسه خلال دقيقتين');
     const result=await client.query(
-      'INSERT INTO orders(customer_name,phone,address,currency,payment_method,notes,items,total) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,status,created_at,total,currency',
-      [name,phone,address,currency,cleanText(b.payment,60)||'بنكك',orderNotes,JSON.stringify(verified),total]
+      'INSERT INTO orders(customer_name,phone,address,currency,payment_method,notes,items,total,affiliate_code) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,status,created_at,total,currency',
+      [name,phone,address,currency,cleanText(b.payment,60)||'بنكك',orderNotes,JSON.stringify(verified),total,affiliate?affiliateCode:null]
     );
+    if(reasons.length){
+      await client.query('INSERT INTO order_risk_alerts(order_id,risk_score,reasons) VALUES($1,$2,$3::jsonb) ON CONFLICT(order_id) DO NOTHING',[result.rows[0].id,reasons.length,JSON.stringify(reasons)]);
+    }
     await client.query('COMMIT');
-    res.status(201).json({message:'تم استلام طلبك',order:result.rows[0]});
-  } catch (e) { await client.query('ROLLBACK'); res.status(400).json({error:['أحد المنتجات لم يعد متاحاً','رمز الخصم غير صالح'].includes(e.message)?e.message:'تعذر تسجيل الطلب'}); }
+    if(reasons.length)sendPushNotification('admin','تنبيه مراجعة طلب','الطلب رقم '+result.rows[0].id+' يحتاج مراجعة: '+reasons.join('، '),'/').catch(()=>{});
+    res.status(201).json({message:'تم استلام طلبك',order:result.rows[0],review_notice:reasons.length?'قد يحتاج الطلب إلى مراجعة الإدارة.':'بدون تنبيه مراجعة'});
+  } catch (e) { await client.query('ROLLBACK'); res.status(400).json({error:['أحد المنتجات لم يعد متاحاً','رمز الخصم غير صالح','رمز الإحالة غير صالح أو غير نشط'].includes(e.message)?e.message:'تعذر تسجيل الطلب'}); }
   finally { client.release(); }
 });
 app.get('/api/products/:id/reviews',async(req,res)=>{const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'منتج غير صالح'});try{const {rows}=await pool.query("SELECT id,customer_name,rating,comment,created_at FROM product_reviews WHERE product_id=$1 AND status='approved' ORDER BY created_at DESC LIMIT 50",[id]);const a=await pool.query("SELECT COALESCE(ROUND(AVG(rating)::numeric,1),0) AS average,COUNT(*)::int AS count FROM product_reviews WHERE product_id=$1 AND status='approved'",[id]);res.set('Cache-Control','no-store');res.json({reviews:rows,average:Number(a.rows[0].average),count:a.rows[0].count});}catch(_){res.status(500).json({error:'تعذر تحميل التقييمات'});}});
@@ -321,10 +371,83 @@ app.post('/api/admin/login', adminLoginLimiter, async (req,res) => {
   const token=jwt.sign({role:'admin'},JWT_SECRET,{expiresIn:'8h',algorithm:'HS256',issuer:'tasahel-pro-max',audience:'tasahel-admin'});
   res.json({token,expiresIn:28800});
 });
+app.get('/api/admin/order-risk-alerts',adminOnly,async(_req,res)=>{
+  try{const {rows}=await pool.query(`SELECT a.id,a.order_id,a.risk_score,a.reasons,a.status,a.created_at,a.reviewed_at,
+    o.customer_name,o.phone,o.total,o.currency,o.status AS order_status
+    FROM order_risk_alerts a JOIN orders o ON o.id=a.order_id
+    ORDER BY CASE a.status WHEN 'pending' THEN 0 ELSE 1 END,a.created_at DESC LIMIT 300`);
+    res.set('Cache-Control','no-store');res.json(rows);
+  }catch(_){res.status(500).json({error:'تعذر تحميل تنبيهات مراجعة الطلبات'});}
+});
+app.patch('/api/admin/order-risk-alerts/:id',adminOnly,async(req,res)=>{
+  const id=Number(req.params.id),status=String(req.body?.status||'');
+  if(!Number.isSafeInteger(id)||id<1||!['reviewed','false_positive'].includes(status))return res.status(400).json({error:'حالة المراجعة غير صالحة'});
+  try{const result=await pool.query('UPDATE order_risk_alerts SET status=$1,reviewed_at=NOW() WHERE id=$2 RETURNING id,status,reviewed_at',[status,id]);
+    if(!result.rowCount)return res.status(404).json({error:'التنبيه غير موجود'});res.json(result.rows[0]);
+  }catch(_){res.status(500).json({error:'تعذر تحديث حالة التنبيه'});}
+});
 app.get('/api/admin/orders',adminOnly,async (_req,res)=>{
   try { const {rows}=await pool.query('SELECT * FROM orders ORDER BY created_at DESC LIMIT 500'); res.json(rows); }
   catch (_) { res.status(500).json({error:'تعذر تحميل الطلبات'}); }
 });
+
+// Loyalty balance: customer must provide both a phone number and a real order ID as proof of order access.
+app.get('/api/loyalty/balance',async(req,res)=>{
+  const phone=cleanText(req.query.phone,40),orderId=Number(req.query.order_id);
+  if(!phone||!Number.isSafeInteger(orderId)||orderId<1)return res.status(400).json({error:'أدخل رقم الهاتف ورقم طلب صحيحاً للتحقق.'});
+  try{
+    const proof=await pool.query('SELECT id FROM orders WHERE id=$1 AND phone=$2',[orderId,phone]);
+    if(!proof.rowCount)return res.status(404).json({error:'لم نعثر على طلب مطابق لرقم الهاتف.'});
+    const balance=await pool.query('SELECT COALESCE(SUM(points),0)::int AS points,COUNT(*)::int AS rewarded_orders FROM loyalty_ledger WHERE phone=$1',[phone]);
+    res.set('Cache-Control','no-store');
+    res.json({points:balance.rows[0].points,rewarded_orders:balance.rows[0].rewarded_orders,rule:'نقطة لكل 10,000 جنيه سوداني أو لكل دولار أمريكي في الطلبات التي تم تسليمها.'});
+  }catch(_){res.status(500).json({error:'تعذر تحميل رصيد النقاط حالياً.'});}
+});
+app.get('/api/admin/affiliates',adminOnly,async(_req,res)=>{
+  try{
+    const {rows}=await pool.query(`SELECT a.id,a.code,a.name,a.phone,a.commission_rate,a.active,a.created_at,
+      COUNT(c.id)::int AS commissions_count,
+      COALESCE(SUM(c.amount) FILTER(WHERE c.status IN ('pending','approved')),0)::numeric AS unpaid_total,
+      COALESCE(SUM(c.amount) FILTER(WHERE c.status='paid'),0)::numeric AS paid_total
+      FROM affiliate_partners a LEFT JOIN affiliate_commissions c ON c.affiliate_id=a.id
+      GROUP BY a.id ORDER BY a.created_at DESC LIMIT 300`);
+    res.set('Cache-Control','no-store');res.json(rows);
+  }catch(_){res.status(500).json({error:'تعذر تحميل شركاء التسويق بالعمولة'});}
+});
+app.post('/api/admin/affiliates',adminOnly,async(req,res)=>{
+  const name=cleanText(req.body?.name,120),phone=cleanText(req.body?.phone,40);
+  const rate=Number(req.body?.commission_rate),code=cleanText(req.body?.code,24).toUpperCase().replace(/[^A-Z0-9_-]/g,'');
+  if(!name||!phone||!code||!/^[A-Z0-9_-]{4,24}$/.test(code)||!Number.isFinite(rate)||rate<=0||rate>30)
+    return res.status(400).json({error:'أدخل الاسم والهاتف ورمزاً من 4 إلى 24 حرفاً ونسبة بين 0.1 و30%.'});
+  try{
+    const {rows}=await pool.query('INSERT INTO affiliate_partners(code,name,phone,commission_rate) VALUES($1,$2,$3,$4) RETURNING id,code,name,phone,commission_rate,active',[code,name,phone,rate]);
+    res.status(201).json(rows[0]);
+  }catch(e){res.status(e.code==='23505'?409:500).json({error:e.code==='23505'?'رمز الإحالة مستخدم بالفعل':'تعذر إنشاء شريك التسويق'});}
+});
+app.get('/api/admin/affiliate-commissions',adminOnly,async(_req,res)=>{
+  try{
+    const {rows}=await pool.query(`SELECT c.id,c.order_id,c.amount,c.currency,c.status,c.created_at,a.code,a.name,a.phone
+      FROM affiliate_commissions c JOIN affiliate_partners a ON a.id=c.affiliate_id
+      ORDER BY c.created_at DESC LIMIT 500`);
+    res.set('Cache-Control','no-store');res.json(rows);
+  }catch(_){res.status(500).json({error:'تعذر تحميل سجل العمولات'});}
+});
+app.patch('/api/admin/affiliate-commissions/:id',adminOnly,async(req,res)=>{
+  const id=Number(req.params.id),status=cleanText(req.body?.status,20);
+  if(!Number.isSafeInteger(id)||id<1||!['approved','paid','rejected'].includes(status))return res.status(400).json({error:'حالة عمولة غير صالحة'});
+  try{
+    const {rows}=await pool.query("UPDATE affiliate_commissions SET status=$1,reviewed_at=NOW() WHERE id=$2 AND status IN ('pending','approved') RETURNING id,status",[status,id]);
+    if(!rows.length)return res.status(404).json({error:'العمولة غير موجودة أو سبق إغلاقها'});
+    res.json(rows[0]);
+  }catch(_){res.status(500).json({error:'تعذر تحديث حالة العمولة'});}
+});
+app.get('/api/admin/loyalty',adminOnly,async(_req,res)=>{
+  try{
+    const {rows}=await pool.query(`SELECT phone,COUNT(*)::int AS rewarded_orders,SUM(points)::int AS points,MAX(created_at) AS last_reward FROM loyalty_ledger GROUP BY phone ORDER BY points DESC,last_reward DESC LIMIT 500`);
+    res.set('Cache-Control','no-store');res.json(rows);
+  }catch(_){res.status(500).json({error:'تعذر تحميل سجل المكافآت.'});}
+});
+
 app.get('/api/admin/customers',adminOnly,async (_req,res)=>{
   try {
     const {rows}=await pool.query(`
@@ -358,10 +481,30 @@ app.get('/api/admin/customers/:phone/orders',adminOnly,async(req,res)=>{
   } catch (_) { res.status(500).json({error:'تعذر تحميل طلبات العميل'}); }
 });
 app.patch('/api/admin/orders/:id',adminOnly,async (req,res)=>{
-  const status=cleanText(req.body?.status,40);
-  if (!['جديد','قيد التجهيز','تم التسليم','ملغي'].includes(status)) return res.status(400).json({error:'حالة غير صالحة'});
-  try { const r=await pool.query('UPDATE orders SET status=$1 WHERE id=$2 RETURNING id,status',[status,req.params.id]); if(!r.rowCount)return res.status(404).json({error:'الطلب غير موجود'}); res.json(r.rows[0]); }
-  catch (_) { res.status(500).json({error:'تعذر تحديث الطلب'}); }
+  const status=cleanText(req.body?.status,40),id=Number(req.params.id);
+  if (!Number.isSafeInteger(id)||id<1||!['جديد','قيد التجهيز','تم التسليم','ملغي'].includes(status)) return res.status(400).json({error:'حالة غير صالحة'});
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const updated=await client.query('UPDATE orders SET status=$1 WHERE id=$2 RETURNING id,status,phone,currency,total',[status,id]);
+    if(!updated.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الطلب غير موجود'});}
+    let awarded=0;
+    if(status==='تم التسليم'){
+      const order=updated.rows[0];
+      awarded=order.currency==='USD'?Math.floor(Number(order.total)):Math.floor(Number(order.total)/10000);
+      if(awarded>0){
+        await client.query('INSERT INTO loyalty_ledger(order_id,phone,points,currency,order_total) VALUES($1,$2,$3,$4,$5) ON CONFLICT(order_id) DO NOTHING',[order.id,order.phone,awarded,order.currency,order.total]);
+      }
+      const affiliateOrder=await client.query('SELECT o.id,o.phone,o.total,o.currency,o.affiliate_code,a.id AS affiliate_id,a.phone AS affiliate_phone,a.commission_rate FROM orders o JOIN affiliate_partners a ON a.code=o.affiliate_code AND a.active=TRUE WHERE o.id=$1',[order.id]);
+      if(affiliateOrder.rowCount && affiliateOrder.rows[0].phone!==affiliateOrder.rows[0].affiliate_phone){
+        const x=affiliateOrder.rows[0],commission=Number((Number(x.total)*Number(x.commission_rate)/100).toFixed(2));
+        if(commission>0) await client.query("INSERT INTO affiliate_commissions(affiliate_id,order_id,amount,currency) VALUES($1,$2,$3,$4) ON CONFLICT(order_id) DO NOTHING",[x.affiliate_id,x.id,commission,x.currency]);
+      }
+    }
+    await client.query('COMMIT');
+    res.json({id:updated.rows[0].id,status:updated.rows[0].status,points_awarded:awarded});
+  } catch (_) { await client.query('ROLLBACK'); res.status(500).json({error:'تعذر تحديث الطلب'}); }
+  finally {client.release();}
 });
 app.post('/api/admin/products',adminOnly,async (req,res)=>{
   const b=req.body||{},name=cleanText(b.name,160);

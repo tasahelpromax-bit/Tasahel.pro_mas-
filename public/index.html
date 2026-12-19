@@ -217,7 +217,7 @@ img { height: auto; }
 <section class="hero"><div class="hero-content"><div class="eyebrow">TASAHEL PRO MAX • ONLINE STORE</div><h1>تسوّق بسهولة،<br>واختر ما يناسبك</h1><p>وجهتك للتسوق من داخل السودان وخارجه. اكتشف المنتجات، أرسل طلبك بسهولة، واختر الدفع عبر بنكك أو تواصل معنا لتأكيد التفاصيل.</p><div class="hero-actions"><button class="gold" onclick="scrollShop()">ابدأ التسوق الآن ←</button><button class="soft" onclick="showCart()">عرض السلة</button></div></div></section>
 <section class="promo" aria-label="عرض الإعلان المجاني"><div class="promo-inner"><div><span class="promo-tag">عرض لفترة محدودة</span><h2>🎁 أعلن عن منتجاتك مجاناً لمدة 30 يوماً!</h2><p>للتجار وأصحاب المشاريع: اعرض منتجاتك وصورها وأسعارها في Tasahel Pro Max، واستقبل طلبات العملاء من داخل السودان وخارجه. تواصل مع إدارة المتجر لتسجيل منتجاتك والاستفادة من العرض.</p></div><button onclick="sellerRegistrationForm()">استفد من العرض الآن</button></div></section>
 <main class="wrap" id="shop"><div class="section-head"><div><h2>تسوّق منتجاتنا</h2><div class="muted">منتجات مختارة وتجربة شراء سهلة وآمنة</div></div><select id="currency" class="field" style="width:auto;min-width:150px" onchange="renderProducts()"><option value="SDG">الجنيه السوداني</option><option value="USD">الدولار الأمريكي</option></select></div>
-<div class="filters"><input id="search" class="field" placeholder="ابحث عن منتج..." oninput="renderProducts()"><select id="category" class="field" onchange="renderProducts()"><option value="">كل الأقسام</option><option>إلكترونيات</option><option>ملابس</option><option>منزل</option><option>خدمات</option><option>أخرى</option></select></div>
+<div class="filters"><input id="search" class="field" placeholder="ابحث عن منتج..." oninput="renderProducts()"><select id="category" class="field" onchange="renderProducts()"><option value="">كل الأقسام</option><option>إلكترونيات</option><option>ملابس</option><option>منزل</option><option>خدمات</option><option>أخرى</option></select><button class="soft" type="button" onclick="$('imageSearchInput').click()">📷 بحث بالصورة</button><button class="primary" type="button" onclick="openShoppingAssistant()">🤖 مساعد التسوق</button><input id="imageSearchInput" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="searchProductsByImage(this)"></div><p class="muted" style="margin:6px 0 14px">اختر صورة من هاتفك للعثور على منتجات ذات صور وألوان متشابهة.</p>
 <div id="sellerAdsSection" style="margin:24px 0 30px;display:none"><h2>متاجر وبائعون مشاركون</h2><div id="sellerAds" class="grid"></div></div><div id="products" class="grid"><div class="empty">جارٍ تحميل المنتجات...</div></div>
 <section class="book-library" id="bookLibrary" aria-labelledby="booksTitle">
  <div class="book-library-head"><div><span class="promo-tag">مكتبة Tasahel Pro Max</span><h2 id="booksTitle">📚 مكتبة الكتب الإلكترونية</h2><p class="muted">تصفّح الكتب المتاحة وحمّل نسخ PDF مباشرة إلى جهازك.</p></div><button class="soft" type="button" onclick="loadBooks()">↻ تحديث المكتبة</button></div>
@@ -279,7 +279,72 @@ function scrollShop(){$('shop').scrollIntoView({behavior:'smooth'})}
 function openModal(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modal').classList.add('show')}
 function closeModal(){$('modal').classList.remove('show')}
 async function loadStore(){try{products=await request('/products');settings=await request('/settings');loadSellerAds()}catch(e){$('products').innerHTML='<div class="empty">تعذر الاتصال بالخادم حالياً. يرجى المحاولة لاحقاً.</div>';return}cart=cart.filter(x=>products.some(p=>Number(p.id)===Number(x.id)));updateCount();renderProducts();loadProductRatings()}
-function renderProducts(){const q=$('search').value.trim().toLowerCase(),cat=$('category').value;const list=products.filter(p=>(p.name||'').toLowerCase().includes(q)&&(!cat||p.category===cat));$('products').innerHTML=list.length?list.map(p=>'<article class="card"><div class="product-art">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" loading="lazy" onerror="this.remove()">':esc(p.emoji||'📦'))+'</div><div class="info"><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.category||'أخرى')+'</div><div class="price">'+money(currency()==='USD'?p.price_usd:p.price_sdg)+'</div><div class="review-line" id="rating-'+Number(p.id)+'">تحميل التقييمات...</div><button class="soft" onclick="openProductReviews('+Number(p.id)+')">⭐ التقييمات وآراء العملاء</button><button class="primary" style="margin-top:7px" onclick="addToCart('+Number(p.id)+')">أضف إلى السلة</button></div></article>').join(''):'<div class="empty">لا توجد منتجات في هذا القسم حالياً.</div>'}
+function imageHistogram(source){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();img.onload=()=>{
+   try{
+    const canvas=document.createElement('canvas');canvas.width=32;canvas.height=32;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,32,32);
+    const pixels=ctx.getImageData(0,0,32,32).data,hist=new Float32Array(64);
+    for(let i=0;i<pixels.length;i+=4){if(pixels[i+3]<32)continue;const r=pixels[i]>>6,g=pixels[i+1]>>6,b=pixels[i+2]>>6;hist[r*16+g*4+b]++}
+    let norm=0;for(const v of hist)norm+=v*v;norm=Math.sqrt(norm)||1;
+    for(let i=0;i<hist.length;i++)hist[i]/=norm;
+    resolve(hist);
+   }catch(e){reject(e)}
+  };
+  img.onerror=()=>reject(new Error('تعذر قراءة إحدى الصور'));
+  if(typeof source==='string'&&!source.startsWith('data:'))img.crossOrigin='anonymous';
+  img.src=source;
+ });
+}
+async function searchProductsByImage(input){
+ const file=input.files?.[0];if(!file)return;
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type)){alert('اختر صورة JPG أو PNG أو WEBP');input.value='';return}
+ if(file.size>6*1024*1024){alert('حجم الصورة كبير؛ الحد الأقصى 6 ميجابايت');input.value='';return}
+ const target=$('products');target.innerHTML='<div class="empty">جارٍ تحليل الصورة ومقارنتها بصور المنتجات...</div>';
+ const objectUrl=URL.createObjectURL(file);
+ try{
+  const query=await imageHistogram(objectUrl),ranked=[];
+  for(const p of products){
+   if(!p.image_url)continue;
+   try{
+    const candidate=await imageHistogram(p.image_url);let score=0;
+    for(let i=0;i<64;i++)score+=query[i]*candidate[i];
+    ranked.push({product:p,score});
+   }catch(_){}
+  }
+  ranked.sort((a,b)=>b.score-a.score);
+  const matches=ranked.filter(x=>x.score>0.05).slice(0,8);
+  if(!matches.length){
+   target.innerHTML='<div class="empty">لم نتمكن من مقارنة الصورة مع صور المنتجات. قد تكون صور المنتجات مستضافة على مصدر لا يسمح بالقراءة من المتصفح، أو لا توجد صور مضافة. جرّب البحث النصي أو أضف صوراً للمنتجات.</div>';
+   return;
+  }
+  target.innerHTML='<div class="full" style="grid-column:1/-1"><div class="notice">نتائج بحث بصري تجريبي — الترتيب يعتمد على تشابه ألوان الصور، وليس التعرف الذكي على نوع المنتج.</div><button class="soft" type="button" onclick="renderProducts()">العودة لكل المنتجات</button></div>'+matches.map(x=>productCardHTML(x.product)).join('');
+ }catch(e){target.innerHTML='<div class="empty">تعذر تحليل الصورة. جرّب صورة أخرى بصيغة JPG أو PNG أو WEBP.</div>'}
+ finally{URL.revokeObjectURL(objectUrl);input.value=''}
+}
+function productCardHTML(p){
+ return '<article class="card"><div class="product-art">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" loading="lazy" onerror="this.remove()">':esc(p.emoji||'📦'))+'</div><div class="info"><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.category||'أخرى')+'</div><div class="price">'+money(currency()==='USD'?p.price_usd:p.price_sdg)+'</div><div class="review-line" id="rating-'+Number(p.id)+'">تحميل التقييمات...</div><button class="soft" onclick="openProductReviews('+Number(p.id)+')">⭐ التقييمات وآراء العملاء</button><button class="primary" style="margin-top:7px" onclick="addToCart('+Number(p.id)+')">أضف إلى السلة</button></div></article>';
+}
+function openShoppingAssistant(){
+ const cats=['كل الأقسام','إلكترونيات','ملابس','منزل','خدمات','أخرى'];
+ openModal('🤖 مساعد التسوق','<p class="muted">أخبرنا بما تبحث عنه وميزانيتك، وسنقترح منتجات من المعروض حالياً في المتجر. لا يحتاج إلى اشتراك أو مفتاح API.</p><form class="form" onsubmit="recommendShopping(event)"><label>ما المنتج أو المواصفات التي تحتاجها؟<input class="field" name="need" maxlength="160" placeholder="مثال: هاتف، ملابس أطفال، جهاز للمنزل"></label><label>القسم<select class="field" name="category">'+cats.map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></label><label>أقصى ميزانية ('+(currency()==='USD'?'دولار':'جنيه سوداني')+')<input class="field" name="budget" type="number" min="0" step="any" placeholder="اختياري"></label><button class="primary full">اعرض اقتراحاتي</button></form><div id="shoppingRecommendations"></div>');
+}
+function recommendShopping(event){
+ event.preventDefault();const form=new FormData(event.target),need=String(form.get('need')||'').trim().toLowerCase(),category=String(form.get('category')||'كل الأقسام'),budgetRaw=String(form.get('budget')||'').trim(),budget=budgetRaw?Number(budgetRaw):null,cur=currency();
+ if(budgetRaw&&(!Number.isFinite(budget)||budget<0)){alert('أدخل ميزانية صحيحة');return}
+ const terms=need.split(/[\\s،,؛;]+/).filter(x=>x.length>1),ranked=products.map(p=>{
+  const name=String(p.name||'').toLowerCase(),cat=String(p.category||'').toLowerCase(),price=Number(cur==='USD'?p.price_usd:p.price_sdg)||0;
+  let score=0;for(const term of terms){if(name.includes(term))score+=5;if(cat.includes(term))score+=3}
+  if(category!=='كل الأقسام'&&p.category===category)score+=4;
+  if(budget!==null)score+=price<=budget?3:-Math.min(8,(price-budget)/Math.max(budget,1));
+  return {p,price,score,within:budget===null||price<=budget};
+ }).filter(x=>(category==='كل الأقسام'||x.p.category===category)&&x.within).sort((a,b)=>b.score-a.score||a.price-b.price).slice(0,5);
+ const target=$('shoppingRecommendations');if(!target)return;
+ if(!ranked.length){target.innerHTML='<div class="empty">لم نجد منتجاً يطابق القسم والميزانية. جرّب رفع الميزانية أو اختيار كل الأقسام.</div>';return}
+ target.innerHTML='<h3>اقتراحات مناسبة لك</h3><p class="muted">الاقتراحات مبنية على أسماء المنتجات وأقسامها وأسعارها الحالية، وليست توصية آلية مضمونة.</p>'+ranked.map(x=>'<div class="row"><span><b>'+esc(x.p.name)+'</b><br><small>'+esc(x.p.category||'أخرى')+' · '+money(x.price)+'</small></span><button class="soft" type="button" onclick="addToCart('+Number(x.p.id)+')">أضف للسلة</button></div>').join('');
+}
+function renderProducts(){const q=$('search').value.trim().toLowerCase(),cat=$('category').value;const list=products.filter(p=>(p.name||'').toLowerCase().includes(q)&&(!cat||p.category===cat));$('products').innerHTML=list.length?list.map(productCardHTML).join(''):'<div class="empty">لا توجد منتجات في هذا القسم حالياً.</div>'}
 async function loadProductRatings(){for(const p of products){try{const d=await request('/products/'+p.id+'/reviews');const el=$('rating-'+p.id);if(el)el.innerHTML=d.count?'<span class=stars>★★★★★</span> '+d.average+'/5 ('+d.count+')':'لا توجد تقييمات بعد';}catch(_){}}}
 async function openProductReviews(id){const p=products.find(x=>Number(x.id)===Number(id));if(!p)return;openModal('تقييمات '+esc(p.name),'<p class=muted>جارٍ تحميل التقييمات...</p>');try{const d=await request('/products/'+id+'/reviews');const list=d.reviews.map(r=>'<div class=row><span><b>'+esc(r.customer_name)+'</b> <span class=stars>'+'★'.repeat(r.rating)+'</span><br>'+esc(r.comment)+'</span></div>').join('')||'<p class=muted>لا توجد مراجعات منشورة لهذا المنتج بعد.</p>'; $('modalBody').innerHTML='<div class=success>متوسط التقييم: '+d.average+'/5 • '+d.count+' مراجعة</div>'+list+'<h3>أضف تقييمك</h3><form class=form onsubmit="submitProductReview(event,'+id+')"><label>اسمك<input class=field name=customer_name required maxlength=80></label><label>التقييم<select class=field name=rating><option value=5>★★★★★ ممتاز</option><option value=4>★★★★ جيد جداً</option><option value=3>★★★ جيد</option><option value=2>★★ مقبول</option><option value=1>★ ضعيف</option></select></label><label class=full>رأيك في المنتج<textarea class=field name=comment required maxlength=1000 rows=3></textarea></label><button class="primary full">إرسال التقييم</button></form><p class=muted>لن يظهر تقييمك إلا بعد موافقة إدارة المتجر.</p>';}catch(e){$('modalBody').innerHTML='<div class=error>'+esc(e.message)+'</div>';}}
 async function submitProductReview(e,id){e.preventDefault();const f=new FormData(e.target);try{const d=await request('/products/'+id+'/reviews',{method:'POST',body:JSON.stringify({customer_name:f.get('customer_name'),rating:Number(f.get('rating')),comment:f.get('comment')})});$('modalBody').insertAdjacentHTML('afterbegin','<div class=success>'+esc(d.message)+'</div>');e.target.reset();}catch(err){alert(err.message)}}
@@ -290,7 +355,7 @@ function couponPercent(code){return code==='TASAHEL10'?10:code==='WELCOME5'?5:0}
 function applyCoupon(){const code=String($('couponInput')?.value||'').trim().toUpperCase();activeCoupon=couponPercent(code)?code:'';const feedback=$('couponFeedback');if(feedback)feedback.textContent=activeCoupon?'تم تطبيق خصم '+couponPercent(activeCoupon)+'% بنجاح.':'رمز الخصم غير صحيح.';if(activeCoupon)setTimeout(()=>showCart(),500)}
 function removeCart(id){cart=cart.filter(x=>x.id!==id);updateCount();showCart()}
 function checkout(){const subtotal=cart.reduce((a,x)=>{const p=products.find(p=>Number(p.id)===x.id);return a+(p?(currency()==='USD'?Number(p.price_usd):Number(p.price_sdg))*x.qty:0)},0);const discount=activeCoupon?subtotal*couponPercent(activeCoupon)/100:0,total=subtotal-discount;openModal('إتمام الطلب','<div class="notice">الدفع عبر بنكك يتم يدوياً بعد استلام الطلب والتواصل معك. لا يتم خصم أي مبلغ تلقائياً.</div>'+(activeCoupon?'<div class="success">تم تطبيق كوبون '+activeCoupon+' — خصم '+couponPercent(activeCoupon)+'% بقيمة '+money(discount)+'</div>':'')+(settings.bankak?'<p><b>بيانات بنكك:</b> '+esc(settings.bankak)+'</p>':'')+'<form class="form" onsubmit="submitOrder(event)"><label>الاسم الكامل<input class="field" name="name" required maxlength="120"></label><label>رقم الهاتف / واتساب<input class="field" name="phone" required maxlength="40"></label><label class="full">العنوان والمدينة / الدولة<input class="field" name="address" required maxlength="500"></label><label>العملة<select class="field" name="currency"><option value="'+currency()+'">'+(currency()==='USD'?'USD':'SDG')+'</option></select></label><label>طريقة الدفع<select class="field" name="payment"><option>بنكك</option><option>التواصل لتحديد طريقة أخرى</option></select></label><label class="full">ملاحظات<textarea class="field" name="notes" rows="3"></textarea></label><div class="full"><b>الإجمالي: '+money(total)+'</b></div><button class="primary full" type="submit">إرسال الطلب الآن</button></form>')}
-async function submitOrder(e){e.preventDefault();const f=new FormData(e.target);const payload={name:f.get('name'),phone:f.get('phone'),address:f.get('address'),currency:f.get('currency'),payment:f.get('payment'),notes:f.get('notes'),items:cart.map(x=>({id:x.id,qty:x.qty})),coupon_code:activeCoupon};try{const result=await request('/orders',{method:'POST',body:JSON.stringify(payload)});cart=[];activeCoupon='';updateCount();notifyOrder(result.order.id);openModal('تم استلام طلبك','<div class="success">شكراً لك! تم إرسال طلبك بنجاح إلى المتجر.</div><p>رقم الطلب: <b>#'+esc(result.order.id)+'</b></p><p>احتفظ برقم الطلب ورقم هاتفك لتتبّع الحالة. سيتم التواصل معك لتأكيد الطلب والدفع.</p><button class="primary" onclick="trackOrderForm()">تتبّع طلبي</button> <button class="soft" onclick="closeModal()">حسناً</button>')}catch(err){$('modalBody').insertAdjacentHTML('afterbegin','<div class="error">'+esc(err.message)+'</div>')}}
+async function submitOrder(e){e.preventDefault();const f=new FormData(e.target);const payload={name:f.get('name'),phone:f.get('phone'),address:f.get('address'),currency:f.get('currency'),payment:f.get('payment'),notes:f.get('notes'),items:cart.map(x=>({id:x.id,qty:x.qty})),coupon_code:activeCoupon,affiliate_code:(()=>{try{return localStorage.getItem('tasahel_affiliate_ref')||''}catch(_){return ''}})()};try{const result=await request('/orders',{method:'POST',body:JSON.stringify(payload)});cart=[];activeCoupon='';updateCount();notifyOrder(result.order.id);openModal('تم استلام طلبك','<div class="success">شكراً لك! تم إرسال طلبك بنجاح إلى المتجر.</div><p>رقم الطلب: <b>#'+esc(result.order.id)+'</b></p><p>احتفظ برقم الطلب ورقم هاتفك لتتبّع الحالة. سيتم التواصل معك لتأكيد الطلب والدفع.</p><button class="primary" onclick="trackOrderForm()">تتبّع طلبي</button> <button class="soft" onclick="closeModal()">حسناً</button>')}catch(err){$('modalBody').insertAdjacentHTML('afterbegin','<div class="error">'+esc(err.message)+'</div>')}}
 function trackOrderForm(){
   openModal('تتبع طلبك','<p class="muted">أدخل رقم الطلب ورقم الهاتف المستخدم عند الشراء لعرض آخر تحديث.</p><form class="form" onsubmit="trackOrder(event)"><label>رقم الطلب<input class="field" name="order_id" type="number" min="1" required></label><label>رقم الهاتف<input class="field" name="phone" required maxlength="40"></label><button class="primary full" type="submit">عرض حالة الطلب</button></form><div id="trackingResult"></div>');
 }
@@ -353,8 +418,52 @@ async function reviewSeller(id,action){
   try{const d=await request('/admin/sellers/'+id,{method:'PATCH',body:JSON.stringify({action})});adminSellers();$('adminContent').insertAdjacentHTML('afterbegin','<div class="success">'+esc(d.message)+'</div>');loadSellerAds()}catch(e){alert(e.message)}
 }
 
+async function adminOrderRiskAlerts(){
+ try{
+  const alerts=await request('/admin/order-risk-alerts');
+  const pending=alerts.filter(a=>a.status==='pending').length;
+  const rows=alerts.map(a=>'<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:220px"><b>طلب #'+Number(a.order_id)+' · '+esc(a.customer_name)+'</b><div class="muted">الهاتف: '+esc(a.phone)+' · القيمة: '+money(a.total)+' · حالة الطلب: '+esc(a.order_status)+'</div><div class="notice" style="margin-top:8px">'+(Array.isArray(a.reasons)?a.reasons.map(esc).join('<br>'):'مؤشرات مراجعة')+'</div><small class="muted">درجة المؤشرات: '+Number(a.risk_score)+' · '+esc(a.status)+'</small></div><div>'+ (a.status==='pending'?'<button class="primary" onclick="reviewOrderRisk('+Number(a.id)+',\'reviewed\')">تمت المراجعة</button><button class="soft" style="margin-top:6px" onclick="reviewOrderRisk('+Number(a.id)+',\'false_positive\')">اشتباه غير صحيح</button>':'<span class="muted">مغلق</span>')+'</div></div>').join('');
+  $('adminContent').innerHTML='<h3>🛡️ تنبيهات مراجعة الطلبات</h3><div class="notice">هذه مؤشرات مساعدة فقط. الطلبات لا تُرفض تلقائياً، ويظل قرار التواصل أو المتابعة للإدارة.</div><div class="stats"><div><strong>'+alerts.length+'</strong><span class="muted">إجمالي التنبيهات</span></div><div><strong>'+pending+'</strong><span class="muted">بانتظار المراجعة</span></div></div>'+(rows||'<p class="muted">لا توجد تنبيهات حالياً.</p>');
+ }catch(e){$('adminContent').innerHTML='<div class="error">'+esc(e.message)+'</div>'}
+}
+async function reviewOrderRisk(id,status){
+ const label=status==='reviewed'?'تأكيد مراجعة التنبيه':'تسجيله كاشتباه غير صحيح';
+ if(!confirm('هل تريد '+label+'؟'))return;
+ try{await request('/admin/order-risk-alerts/'+id,{method:'PATCH',body:JSON.stringify({status})});adminOrderRiskAlerts();}
+ catch(e){alert(e.message)}
+}
+async function adminAffiliates(){
+ try{
+  const [partners,commissions]=await Promise.all([request('/admin/affiliates'),request('/admin/affiliate-commissions')]);
+  const rows=partners.map(a=>'<div class="row"><div><b>'+esc(a.name)+'</b><br><small>الرمز: <b>'+esc(a.code)+'</b> · '+esc(a.phone)+' · عمولة '+Number(a.commission_rate)+'%</small><br><small class="muted">عمليات: '+Number(a.commissions_count)+' · مستحق غير مدفوع: '+Number(a.unpaid_total||0)+' '+(commissions.find(c=>c.code===a.code)?.currency||'')+'</small><br><small dir="ltr">'+esc(location.origin+'/?ref='+encodeURIComponent(a.code))+'</small></div><button class="soft" type="button" onclick="copyAffiliateLink('+JSON.stringify(a.code)+')">نسخ الرابط</button></div>').join('');
+  const comm=commissions.map(c=>'<div class="row"><span><b>#'+Number(c.order_id)+'</b> · '+esc(c.name)+' ('+esc(c.code)+')<br><small>'+Number(c.amount).toFixed(2)+' '+esc(c.currency)+' · '+esc(c.status)+'</small></span>'+(c.status==='pending'?'<span><button class="soft" onclick="setAffiliateCommission('+Number(c.id)+',\'approved\')">اعتماد</button> <button class="soft" onclick="setAffiliateCommission('+Number(c.id)+',\'rejected\')">رفض</button></span>':c.status==='approved'?'<button class="primary" onclick="setAffiliateCommission('+Number(c.id)+',\'paid\')">تأكيد الدفع</button>':'')+'</div>').join('');
+  $('adminContent').innerHTML='<h3>🤝 شركاء التسويق بالعمولة</h3><div class="notice">تنشئ الإدارة رمزاً لكل مسوّق. تُحتسب العمولة فقط بعد تسليم الطلب، وتبقى معلّقة حتى اعتمادها. لا يوجد تحويل مالي تلقائي.</div><form class="form" onsubmit="createAffiliate(event)"><label>اسم المسوّق<input class="field" name="name" required maxlength="120"></label><label>رقم الهاتف<input class="field" name="phone" required maxlength="40"></label><label>رمز الإحالة (4–24 حرفاً)<input class="field" name="code" required minlength="4" maxlength="24" pattern="[A-Za-z0-9_-]+" placeholder="مثال: SARA2026"></label><label>نسبة العمولة %<input class="field" name="commission_rate" type="number" min="0.1" max="30" step="0.1" required value="5"></label><button class="primary full">إنشاء شريك</button></form><h3>الشركاء ('+partners.length+')</h3>'+(rows||'<p class="muted">لا يوجد شركاء حتى الآن.</p>')+'<h3 style="margin-top:24px">سجل العمولات</h3>'+(comm||'<p class="muted">لا توجد عمولات مسجلة.</p>');
+ }catch(e){$('adminContent').innerHTML='<div class="error">'+esc(e.message)+'</div>'}
+}
+async function createAffiliate(e){
+ e.preventDefault();const f=new FormData(e.target);
+ try{await request('/admin/affiliates',{method:'POST',body:JSON.stringify({name:f.get('name'),phone:f.get('phone'),code:f.get('code'),commission_rate:Number(f.get('commission_rate'))})});adminAffiliates();}
+ catch(err){alert(err.message)}
+}
+async function setAffiliateCommission(id,status){
+ const labels={approved:'اعتماد العمولة',paid:'تأكيد دفع العمولة',rejected:'رفض العمولة'};
+ if(!confirm('هل تريد '+labels[status]+'؟'))return;
+ try{await request('/admin/affiliate-commissions/'+id,{method:'PATCH',body:JSON.stringify({status})});adminAffiliates();}
+ catch(err){alert(err.message)}
+}
+function copyAffiliateLink(code){
+ const url=location.origin+'/?ref='+encodeURIComponent(code);
+ if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>alert('تم نسخ رابط الإحالة')).catch(()=>prompt('انسخ الرابط',url));
+ else prompt('انسخ الرابط',url);
+}
+(function captureAffiliateRef(){
+ try{
+  const ref=new URLSearchParams(location.search).get('ref');
+  if(ref&&/^[A-Za-z0-9_-]{4,24}$/.test(ref))localStorage.setItem('tasahel_affiliate_ref',ref.toUpperCase());
+ }catch(_){}
+})();
 async function adminLogin(){const password=prompt('أدخل كلمة مرور الإدارة');if(password===null)return;try{const d=await request('/admin/login',{method:'POST',body:JSON.stringify({password})});adminToken=d.token;adminPanel()}catch(e){alert(e.message)}}
-async function adminPanel(){try{const [orders,allProducts]=await Promise.all([request('/admin/orders'),request('/products')]);openModal('لوحة إدارة المتجر','<div class="stats"><div><strong>'+allProducts.length+'</strong><span class="muted">المنتجات</span></div><div><strong>'+orders.length+'</strong><span class="muted">الطلبات</span></div><div><strong>'+orders.filter(o=>o.status==='جديد').length+'</strong><span class="muted">طلبات جديدة</span></div></div><div class="tabs"><button class="primary" onclick="productForm()">إضافة منتج</button><button class="soft" onclick="adminProducts()">المنتجات</button><button class="soft" onclick="adminOrders()">الطلبات</button><button class="soft" onclick="adminCustomers()">العملاء</button><button class="soft" onclick="adminSellers()">البائعون والإعلانات</button><button class="soft" onclick="adminReviews()">⭐ تقييمات العملاء</button><button class="soft" onclick="adminBooks()">📚 مكتبة الكتب</button><button class="soft" onclick="adminNotifications()">🔔 الإشعارات</button><button class="soft" onclick="settingsForm()">الإعدادات</button><button class="soft" onclick="adminReports()">التقارير</button></div><div id="adminContent"></div>')}catch(e){adminToken='';alert(e.message)}}
+async function adminPanel(){try{const [orders,allProducts]=await Promise.all([request('/admin/orders'),request('/products')]);openModal('لوحة إدارة المتجر','<div class="stats"><div><strong>'+allProducts.length+'</strong><span class="muted">المنتجات</span></div><div><strong>'+orders.length+'</strong><span class="muted">الطلبات</span></div><div><strong>'+orders.filter(o=>o.status==='جديد').length+'</strong><span class="muted">طلبات جديدة</span></div></div><div class="tabs"><button class="primary" onclick="productForm()">إضافة منتج</button><button class="soft" onclick="adminProducts()">المنتجات</button><button class="soft" onclick="adminOrders()">الطلبات</button><button class="soft" onclick="adminCustomers()">العملاء</button><button class="soft" onclick="adminSellers()">البائعون والإعلانات</button><button class="soft" onclick="adminAffiliates()">🤝 التسويق بالعمولة</button><button class="soft" onclick="adminOrderRiskAlerts()">🛡️ تنبيهات الطلبات</button><button class="soft" onclick="adminReviews()">⭐ تقييمات العملاء</button><button class="soft" onclick="adminBooks()">📚 مكتبة الكتب</button><button class="soft" onclick="adminNotifications()">🔔 الإشعارات</button><button class="soft" onclick="settingsForm()">الإعدادات</button><button class="soft" onclick="adminReports()">التقارير</button></div><div id="adminContent"></div>')}catch(e){adminToken='';alert(e.message)}}
 function productForm(){$('adminContent').innerHTML='<h3>إضافة منتج</h3><form class="form" onsubmit="saveProduct(event)"><label>اسم المنتج<input class="field" name="name" required></label><label>القسم<select class="field" name="category"><option>إلكترونيات</option><option>ملابس</option><option>منزل</option><option>خدمات</option><option>أخرى</option></select></label><label>السعر بالجنيه السوداني<input class="field" name="sdg" type="number" min="0" step=".01" required></label><label>السعر بالدولار<input class="field" name="usd" type="number" min="0" step=".01" required></label><label class="full">اختيار صورة من الهاتف<input class="field" name="image_file" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewProductImage(this)"><small class="muted">اختر صورة JPG أو PNG أو WEBP؛ سيتم ضغطها تلقائياً.</small><img id="productImagePreview" alt="معاينة الصورة" style="display:none;max-width:150px;max-height:130px;object-fit:cover;border-radius:10px;margin-top:8px"></label><label class="full">أو رابط صورة المنتج<input class="field" name="image_url" type="url" placeholder="https://..."></label><label>رمز بديل<input class="field" name="emoji" value="📦"></label><button class="primary full" id="saveProductBtn">حفظ المنتج</button></form>'}
 async function productImageValue(form){const file=form.querySelector('[name="image_file"]')?.files?.[0];if(!file){const f=new FormData(form),url=String(f.get('image_url')||'').trim();return url||String(f.get('existing_image_url')||'').trim()}if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw new Error('اختر صورة بصيغة JPG أو PNG أو WEBP');if(file.size>12*1024*1024)throw new Error('حجم الصورة الأصلي كبير؛ الحد الأقصى 12 ميجابايت');const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('تعذرت قراءة الصورة'));reader.readAsDataURL(file)});const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('ملف الصورة غير صالح'));image.src=source});const scale=Math.min(1,1000/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);let quality=.78,data=canvas.toDataURL('image/jpeg',quality);while(data.length>1500000&&quality>.42){quality-=.08;data=canvas.toDataURL('image/jpeg',quality)}if(data.length>1600000)throw new Error('الصورة ما زالت كبيرة؛ اختر صورة أصغر');return data}
 function previewProductImage(input){const file=input.files?.[0],preview=$('productImagePreview');if(!preview)return;if(!file){preview.style.display='none';return}if(!/^image\/(jpeg|png|webp)$/.test(file.type)){alert('اختر صورة JPG أو PNG أو WEBP');input.value='';preview.style.display='none';return}preview.src=URL.createObjectURL(file);preview.style.display='block'}
@@ -549,5 +658,5 @@ async function generateMarketing(event){
 }
 
 loadStore();loadBooks();updateCount();
-</script><script src="/video-ads.js" defer></script><script src="/store-enhancements.js" defer></script><script src="/language.js" defer></script>
+</script><script src="/video-ads.js" defer></script><script src="/store-enhancements.js" defer></script><script src="/loyalty.js" defer></script><script src="/language.js" defer></script>
 </body></html>
