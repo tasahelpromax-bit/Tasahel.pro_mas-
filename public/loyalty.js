@@ -19,12 +19,12 @@ function addCustomerPanel(){
  };
 }
 async function openAdminLoyalty(){
- if(!window.adminToken){if(typeof window.adminLogin==='function')await window.adminLogin();if(!window.adminToken)return}
- if(typeof window.openModal!=='function')return alert('أعد تحميل الصفحة ثم حاول مرة أخرى.');
- window.openModal('🎁 إدارة نقاط ومكافآت العملاء','<div id="adminLoyaltyRows">جارٍ تحميل سجل المكافآت...</div>');
+ if(typeof adminToken==='undefined'||!adminToken){if(typeof adminLogin==='function')await adminLogin();if(typeof adminToken==='undefined'||!adminToken)return}
+ if(typeof openModal!=='function')return alert('أعد تحميل الصفحة ثم حاول مرة أخرى.');
+ openModal('🎁 إدارة نقاط ومكافآت العملاء','<div id="adminLoyaltyRows">جارٍ تحميل سجل المكافآت...</div>');
  const host=document.getElementById('adminLoyaltyRows');
  try{
-  const r=await fetch(API+'/admin/loyalty',{headers:{Authorization:'Bearer '+window.adminToken},cache:'no-store'}),rows=await r.json();
+  const r=await fetch(API+'/admin/loyalty',{headers:{Authorization:'Bearer '+adminToken},cache:'no-store'}),rows=await r.json();
   if(!r.ok)throw new Error(rows.error||'تعذر تحميل السجل');
   host.innerHTML=rows.length?'<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;text-align:right"><thead><tr><th>الهاتف</th><th>الطلبات المكافأة</th><th>النقاط</th><th>آخر مكافأة</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.phone)+'</td><td>'+Number(x.rewarded_orders||0)+'</td><td><b>'+Number(x.points||0)+'</b></td><td>'+esc(x.last_reward?new Date(x.last_reward).toLocaleDateString('ar'):'—')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">لا توجد نقاط مكافآت مسجلة حتى الآن. تُضاف عند تحويل حالة الطلب إلى «تم التسليم».</div>';
  }catch(e){host.innerHTML='<div class="error">'+esc(e.message)+'</div>'}
