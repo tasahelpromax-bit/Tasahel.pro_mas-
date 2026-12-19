@@ -695,7 +695,7 @@ function parseRateSudanCsvLine(line) {
 async function fetchRateSudanCsv(url, market) {
   const response=await fetch(url,{headers:{'Accept':'text/csv','User-Agent':'Tasahel-Pro-Max/1.0'},signal:AbortSignal.timeout(12000)});
   if(!response.ok) throw new Error('Rate Sudan CSV returned HTTP '+response.status);
-  const lines=(await response.text()).replace(/^\\uFEFF/,'').split(/\\r?\\n/).filter(Boolean);
+  const lines=(await response.text()).replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean);
   if(lines.length<2) throw new Error('Rate Sudan CSV is empty');
   const headers=parseRateSudanCsvLine(lines.shift()).map(x=>x.toLowerCase());
   const dateIndex=headers.indexOf('date'), codeIndex=headers.findIndex(x=>['code','currency','currency_code'].includes(x)), buyIndex=headers.indexOf('buy'), sellIndex=headers.indexOf('sell');
