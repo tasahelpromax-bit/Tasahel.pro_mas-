@@ -22,3 +22,14 @@ jobs:
         run: |
           node --check loyalty.js
           node --check public/loyalty.js
+      - name: Check storefront inline JavaScript
+        run: |
+          python - <<'PY'
+          import re
+          html = open("public/index.html", encoding="utf-8").read()
+          scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+          if not scripts:
+              raise SystemExit("No inline storefront script found")
+          open("/tmp/storefront-inline.js", "w", encoding="utf-8").write(scripts[-1])
+          PY
+          node --check /tmp/storefront-inline.js
