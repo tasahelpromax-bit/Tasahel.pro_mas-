@@ -680,6 +680,37 @@ app.put('/api/admin/settings',adminOnly,async(req,res)=>{
 
 // Public currency snapshot from Rate Sudan. Cache briefly to avoid unnecessary upstream traffic.
 let currencyRatesCache = { data: null, fetchedAt: 0 };
+function parseRateSudanCsvLine(line) {
+  const cells=[]; let value='', quoted=false;
+  for(let i=0;i<line.length;i++){
+    const ch=line[i];
+    if(ch==='"' && line[i+1]==='"' && quoted){value+='"';i++;}
+    else if(ch==='"'){quoted=!quoted;}
+    else if(ch===',' && !quoted){cells.push(value.trim());value='';}
+    else value+=ch;
+  }
+  cells.push(value.trim());
+  return cells;
+}
+async function fetchRateSudanCsv(url, market) {
+  const response=await fetch(url,{headers:{'Accept':'text/csv','User-Agent':'Tasahel-Pro-Max/1.0'},signal:AbortSignal.timeout(12000)});
+  if(!response.ok) throw new Error('Rate Sudan CSV returned HTTP '+response.status);
+  const lines=(await response.text()).replace(/^\\uFEFF/,'').split(/\\r?\\n/).filter(Boolean);
+  if(lines.length<2) throw new Error('Rate Sudan CSV is empty');
+  const headers=parseRateSudanCsvLine(lines.shift()).map(x=>x.toLowerCase());
+  const dateIndex=headers.indexOf('date'), codeIndex=headers.findIndex(x=>['code','currency','currency_code'].includes(x)), buyIndex=headers.indexOf('buy'), sellIndex=headers.indexOf('sell');
+  if([dateIndex,codeIndex,buyIndex,sellIndex].some(i=>i<0)) throw new Error('Unexpected Rate Sudan CSV columns');
+  const latest=new Map();
+  for(const line of lines){
+    const cells=parseRateSudanCsvLine(line), date=cells[dateIndex], code=String(cells[codeIndex]||'').toUpperCase();
+    if(!date||! /^[A-Z]{3}$/.test(code)) continue;
+    const buy=Number(cells[buyIndex]), sell=Number(cells[sellIndex]);
+    if(!Number.isFinite(buy)&&!Number.isFinite(sell)) continue;
+    const row={code,buy:Number.isFinite(buy)?buy:null,sell:Number.isFinite(sell)?sell:null,market,date};
+    if(!latest.has(code)||String(date)>String(latest.get(code).date)) latest.set(code,row);
+  }
+  return [...latest.values()];
+}
 app.get('/api/currency-rates', async (_req,res) => {
   const now = Date.now();
   if (currencyRatesCache.data && now - currencyRatesCache.fetchedAt < 5 * 60 * 1000) {
@@ -687,28 +718,35 @@ app.get('/api/currency-rates', async (_req,res) => {
     return res.json(currencyRatesCache.data);
   }
   try {
-    const upstream = await fetch('https://ratesudan.com/api/v1/rates', {
-      headers: { 'Accept': 'application/json', 'User-Agent': 'Tasahel-Pro-Max/1.0' },
-      signal: AbortSignal.timeout(12000)
-    });
-    if (!upstream.ok) throw new Error('Rate source returned HTTP ' + upstream.status);
-    const data = await upstream.json();
-    const rows = data?.rates ?? data?.data?.rates ?? data?.data ?? data;
-    const valid = Array.isArray(rows) ? rows.some(x => x && typeof x === 'object' && (x.code || x.currency || x.currency_code)) :
-      !!(rows && typeof rows === 'object' && Object.keys(rows).length);
-    if (!valid) throw new Error('Unexpected currency data format');
-    currencyRatesCache = { data, fetchedAt: now };
+    let data;
+    try {
+      const upstream=await fetch('https://ratesudan.com/api/v1/rates',{headers:{'Accept':'application/json','User-Agent':'Tasahel-Pro-Max/1.0'},signal:AbortSignal.timeout(12000)});
+      if(!upstream.ok) throw new Error('Rate source returned HTTP '+upstream.status);
+      data=await upstream.json();
+      const rows=data?.rates??data?.data?.rates??data?.data??data;
+      const valid=Array.isArray(rows)?rows.some(x=>x&&typeof x==='object'&&(x.code||x.currency||x.currency_code)):!!(rows&&typeof rows==='object'&&Object.keys(rows).length);
+      if(!valid) throw new Error('Unexpected currency data format');
+    } catch(primaryError) {
+      const [parallel,banks]=await Promise.all([
+        fetchRateSudanCsv('https://ratesudan.com/data/parallel.csv','parallel'),
+        fetchRateSudanCsv('https://ratesudan.com/data/banks.csv','bank')
+      ]);
+      const rates=[...parallel,...banks];
+      if(!rates.length) throw primaryError;
+      const dates=rates.map(r=>r.date).filter(Boolean).sort();
+      data={rates,source:'Rate Sudan',source_updated_at:dates.at(-1)||null,warning:'تم تحميل أحدث بيانات CSV المفتوحة من Rate Sudan.'};
+    }
+    currencyRatesCache={data,fetchedAt:now};
     res.set('Cache-Control','public, max-age=60');
     res.json(data);
-  } catch (error) {
-    if (currencyRatesCache.data) {
+  } catch(error) {
+    if(currencyRatesCache.data) {
       res.set('X-Data-Stale','true');
-      return res.json({ ...currencyRatesCache.data, stale: true, warning: 'تعذر جلب تحديث جديد؛ المعروض آخر بيانات مخزنة.' });
+      return res.json({...currencyRatesCache.data,stale:true,warning:'تعذر جلب تحديث جديد؛ المعروض آخر بيانات مخزنة.'});
     }
-    res.status(502).json({ error: 'تعذر جلب أسعار العملات من المصدر حالياً' });
+    res.status(502).json({error:'تعذر جلب أسعار العملات من المصدر حالياً'});
   }
 });
-
 
  
 // AI marketing assistant. The provider key stays on the server and is never sent to browsers.
