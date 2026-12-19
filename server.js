@@ -192,6 +192,13 @@ async function initDb() {
     status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','paid','rejected')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), reviewed_at TIMESTAMPTZ
   )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS order_risk_alerts (
+    id BIGSERIAL PRIMARY KEY, order_id BIGINT NOT NULL UNIQUE REFERENCES orders(id) ON DELETE CASCADE,
+    risk_score INTEGER NOT NULL DEFAULT 0, reasons JSONB NOT NULL DEFAULT '[]'::jsonb,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','reviewed','false_positive')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), reviewed_at TIMESTAMPTZ
+  )`);
+  await pool.query('CREATE INDEX IF NOT EXISTS order_risk_alerts_status_idx ON order_risk_alerts(status,created_at DESC)');
   await pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS affiliate_code TEXT');
   await pool.query('CREATE INDEX IF NOT EXISTS affiliate_commissions_status_idx ON affiliate_commissions(status,created_at DESC)');
 
@@ -315,12 +322,24 @@ app.post('/api/orders', orderSubmitLimiter, async (req,res) => {
       if(!found.rowCount) throw new Error('رمز الإحالة غير صالح أو غير نشط');
       affiliate=found.rows[0];
     }
+    const recent=await client.query("SELECT COUNT(*)::int AS count FROM orders WHERE phone=$1 AND created_at>NOW()-INTERVAL '10 minutes'",[phone]);
+    const reasons=[];
+    if(recent.rows[0].count>=2)reasons.push('تكرار عدة طلبات من رقم الهاتف خلال 10 دقائق');
+    const quantity=verified.reduce((sum,item)=>sum+item.qty,0);
+    if(quantity>=20)reasons.push('كمية إجمالية كبيرة في طلب واحد');
+    if((currency==='USD'&&total>=5000)||(currency==='SDG'&&total>=100000000))reasons.push('قيمة الطلب مرتفعة وتستحق التحقق');
+    const duplicate=await client.query("SELECT id FROM orders WHERE phone=$1 AND total=$2 AND currency=$3 AND created_at>NOW()-INTERVAL '2 minutes' LIMIT 1",[phone,total,currency]);
+    if(duplicate.rowCount)reasons.push('طلب مشابه جداً من رقم الهاتف نفسه خلال دقيقتين');
     const result=await client.query(
       'INSERT INTO orders(customer_name,phone,address,currency,payment_method,notes,items,total,affiliate_code) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,status,created_at,total,currency',
       [name,phone,address,currency,cleanText(b.payment,60)||'بنكك',orderNotes,JSON.stringify(verified),total,affiliate?affiliateCode:null]
     );
+    if(reasons.length){
+      await client.query('INSERT INTO order_risk_alerts(order_id,risk_score,reasons) VALUES($1,$2,$3::jsonb) ON CONFLICT(order_id) DO NOTHING',[result.rows[0].id,reasons.length,JSON.stringify(reasons)]);
+    }
     await client.query('COMMIT');
-    res.status(201).json({message:'تم استلام طلبك',order:result.rows[0]});
+    if(reasons.length)sendPushNotification('admin','تنبيه مراجعة طلب','الطلب رقم '+result.rows[0].id+' يحتاج مراجعة: '+reasons.join('، '),'/').catch(()=>{});
+    res.status(201).json({message:'تم استلام طلبك',order:result.rows[0],review_notice:reasons.length?'قد يحتاج الطلب إلى مراجعة الإدارة.':'بدون تنبيه مراجعة'});
   } catch (e) { await client.query('ROLLBACK'); res.status(400).json({error:['أحد المنتجات لم يعد متاحاً','رمز الخصم غير صالح','رمز الإحالة غير صالح أو غير نشط'].includes(e.message)?e.message:'تعذر تسجيل الطلب'}); }
   finally { client.release(); }
 });
@@ -351,6 +370,21 @@ app.post('/api/admin/login', adminLoginLimiter, async (req,res) => {
   if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied,expected)) return res.status(401).json({error:'كلمة المرور غير صحيحة'});
   const token=jwt.sign({role:'admin'},JWT_SECRET,{expiresIn:'8h',algorithm:'HS256',issuer:'tasahel-pro-max',audience:'tasahel-admin'});
   res.json({token,expiresIn:28800});
+});
+app.get('/api/admin/order-risk-alerts',adminOnly,async(_req,res)=>{
+  try{const {rows}=await pool.query(`SELECT a.id,a.order_id,a.risk_score,a.reasons,a.status,a.created_at,a.reviewed_at,
+    o.customer_name,o.phone,o.total,o.currency,o.status AS order_status
+    FROM order_risk_alerts a JOIN orders o ON o.id=a.order_id
+    ORDER BY CASE a.status WHEN 'pending' THEN 0 ELSE 1 END,a.created_at DESC LIMIT 300`);
+    res.set('Cache-Control','no-store');res.json(rows);
+  }catch(_){res.status(500).json({error:'تعذر تحميل تنبيهات مراجعة الطلبات'});}
+});
+app.patch('/api/admin/order-risk-alerts/:id',adminOnly,async(req,res)=>{
+  const id=Number(req.params.id),status=String(req.body?.status||'');
+  if(!Number.isSafeInteger(id)||id<1||!['reviewed','false_positive'].includes(status))return res.status(400).json({error:'حالة المراجعة غير صالحة'});
+  try{const result=await pool.query('UPDATE order_risk_alerts SET status=$1,reviewed_at=NOW() WHERE id=$2 RETURNING id,status,reviewed_at',[status,id]);
+    if(!result.rowCount)return res.status(404).json({error:'التنبيه غير موجود'});res.json(result.rows[0]);
+  }catch(_){res.status(500).json({error:'تعذر تحديث حالة التنبيه'});}
 });
 app.get('/api/admin/orders',adminOnly,async (_req,res)=>{
   try { const {rows}=await pool.query('SELECT * FROM orders ORDER BY created_at DESC LIMIT 500'); res.json(rows); }
