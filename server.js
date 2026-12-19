@@ -170,6 +170,16 @@ async function initDb() {
   await pool.query('CREATE INDEX IF NOT EXISTS library_books_created_idx ON library_books(created_at DESC)');
   await pool.query(`CREATE TABLE IF NOT EXISTS push_subscriptions (id BIGSERIAL PRIMARY KEY, endpoint TEXT NOT NULL UNIQUE, subscription JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
   await pool.query("INSERT INTO store_settings(key,value) VALUES ('notify_offers','true'),('notify_books','true'),('notify_admin','true'),('notify_updates','true') ON CONFLICT(key) DO NOTHING");
+  await pool.query(`CREATE TABLE IF NOT EXISTS loyalty_ledger (
+    id BIGSERIAL PRIMARY KEY,
+    order_id BIGINT NOT NULL UNIQUE REFERENCES orders(id) ON DELETE CASCADE,
+    phone TEXT NOT NULL,
+    points INTEGER NOT NULL CHECK(points >= 0),
+    currency TEXT NOT NULL CHECK(currency IN ('SDG','USD')),
+    order_total NUMERIC(14,2) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query('CREATE INDEX IF NOT EXISTS loyalty_ledger_phone_idx ON loyalty_ledger(phone,created_at DESC)');
 
 }
 
@@ -325,6 +335,26 @@ app.get('/api/admin/orders',adminOnly,async (_req,res)=>{
   try { const {rows}=await pool.query('SELECT * FROM orders ORDER BY created_at DESC LIMIT 500'); res.json(rows); }
   catch (_) { res.status(500).json({error:'تعذر تحميل الطلبات'}); }
 });
+
+// Loyalty balance: customer must provide both a phone number and a real order ID as proof of order access.
+app.get('/api/loyalty/balance',async(req,res)=>{
+  const phone=cleanText(req.query.phone,40),orderId=Number(req.query.order_id);
+  if(!phone||!Number.isSafeInteger(orderId)||orderId<1)return res.status(400).json({error:'أدخل رقم الهاتف ورقم طلب صحيحاً للتحقق.'});
+  try{
+    const proof=await pool.query('SELECT id FROM orders WHERE id=$1 AND phone=$2',[orderId,phone]);
+    if(!proof.rowCount)return res.status(404).json({error:'لم نعثر على طلب مطابق لرقم الهاتف.'});
+    const balance=await pool.query('SELECT COALESCE(SUM(points),0)::int AS points,COUNT(*)::int AS rewarded_orders FROM loyalty_ledger WHERE phone=$1',[phone]);
+    res.set('Cache-Control','no-store');
+    res.json({points:balance.rows[0].points,rewarded_orders:balance.rows[0].rewarded_orders,rule:'نقطة لكل 10,000 جنيه سوداني أو لكل دولار أمريكي في الطلبات التي تم تسليمها.'});
+  }catch(_){res.status(500).json({error:'تعذر تحميل رصيد النقاط حالياً.'});}
+});
+app.get('/api/admin/loyalty',adminOnly,async(_req,res)=>{
+  try{
+    const {rows}=await pool.query(`SELECT phone,COUNT(*)::int AS rewarded_orders,SUM(points)::int AS points,MAX(created_at) AS last_reward FROM loyalty_ledger GROUP BY phone ORDER BY points DESC,last_reward DESC LIMIT 500`);
+    res.set('Cache-Control','no-store');res.json(rows);
+  }catch(_){res.status(500).json({error:'تعذر تحميل سجل المكافآت.'});}
+});
+
 app.get('/api/admin/customers',adminOnly,async (_req,res)=>{
   try {
     const {rows}=await pool.query(`
@@ -358,10 +388,25 @@ app.get('/api/admin/customers/:phone/orders',adminOnly,async(req,res)=>{
   } catch (_) { res.status(500).json({error:'تعذر تحميل طلبات العميل'}); }
 });
 app.patch('/api/admin/orders/:id',adminOnly,async (req,res)=>{
-  const status=cleanText(req.body?.status,40);
-  if (!['جديد','قيد التجهيز','تم التسليم','ملغي'].includes(status)) return res.status(400).json({error:'حالة غير صالحة'});
-  try { const r=await pool.query('UPDATE orders SET status=$1 WHERE id=$2 RETURNING id,status',[status,req.params.id]); if(!r.rowCount)return res.status(404).json({error:'الطلب غير موجود'}); res.json(r.rows[0]); }
-  catch (_) { res.status(500).json({error:'تعذر تحديث الطلب'}); }
+  const status=cleanText(req.body?.status,40),id=Number(req.params.id);
+  if (!Number.isSafeInteger(id)||id<1||!['جديد','قيد التجهيز','تم التسليم','ملغي'].includes(status)) return res.status(400).json({error:'حالة غير صالحة'});
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const updated=await client.query('UPDATE orders SET status=$1 WHERE id=$2 RETURNING id,status,phone,currency,total',[status,id]);
+    if(!updated.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الطلب غير موجود'});}
+    let awarded=0;
+    if(status==='تم التسليم'){
+      const order=updated.rows[0];
+      awarded=order.currency==='USD'?Math.floor(Number(order.total)):Math.floor(Number(order.total)/10000);
+      if(awarded>0){
+        await client.query('INSERT INTO loyalty_ledger(order_id,phone,points,currency,order_total) VALUES($1,$2,$3,$4,$5) ON CONFLICT(order_id) DO NOTHING',[order.id,order.phone,awarded,order.currency,order.total]);
+      }
+    }
+    await client.query('COMMIT');
+    res.json({id:updated.rows[0].id,status:updated.rows[0].status,points_awarded:awarded});
+  } catch (_) { await client.query('ROLLBACK'); res.status(500).json({error:'تعذر تحديث الطلب'}); }
+  finally {client.release();}
 });
 app.post('/api/admin/products',adminOnly,async (req,res)=>{
   const b=req.body||{},name=cleanText(b.name,160);
