@@ -217,7 +217,7 @@ img { height: auto; }
 <section class="hero"><div class="hero-content"><div class="eyebrow">TASAHEL PRO MAX • ONLINE STORE</div><h1>تسوّق بسهولة،<br>واختر ما يناسبك</h1><p>وجهتك للتسوق من داخل السودان وخارجه. اكتشف المنتجات، أرسل طلبك بسهولة، واختر الدفع عبر بنكك أو تواصل معنا لتأكيد التفاصيل.</p><div class="hero-actions"><button class="gold" onclick="scrollShop()">ابدأ التسوق الآن ←</button><button class="soft" onclick="showCart()">عرض السلة</button></div></div></section>
 <section class="promo" aria-label="عرض الإعلان المجاني"><div class="promo-inner"><div><span class="promo-tag">عرض لفترة محدودة</span><h2>🎁 أعلن عن منتجاتك مجاناً لمدة 30 يوماً!</h2><p>للتجار وأصحاب المشاريع: اعرض منتجاتك وصورها وأسعارها في Tasahel Pro Max، واستقبل طلبات العملاء من داخل السودان وخارجه. تواصل مع إدارة المتجر لتسجيل منتجاتك والاستفادة من العرض.</p></div><button onclick="sellerRegistrationForm()">استفد من العرض الآن</button></div></section>
 <main class="wrap" id="shop"><div class="section-head"><div><h2>تسوّق منتجاتنا</h2><div class="muted">منتجات مختارة وتجربة شراء سهلة وآمنة</div></div><select id="currency" class="field" style="width:auto;min-width:150px" onchange="renderProducts()"><option value="SDG">الجنيه السوداني</option><option value="USD">الدولار الأمريكي</option></select></div>
-<div class="filters"><input id="search" class="field" placeholder="ابحث عن منتج..." oninput="renderProducts()"><select id="category" class="field" onchange="renderProducts()"><option value="">كل الأقسام</option><option>إلكترونيات</option><option>ملابس</option><option>منزل</option><option>خدمات</option><option>أخرى</option></select></div>
+<div class="filters"><input id="search" class="field" placeholder="ابحث عن منتج..." oninput="renderProducts()"><select id="category" class="field" onchange="renderProducts()"><option value="">كل الأقسام</option><option>إلكترونيات</option><option>ملابس</option><option>منزل</option><option>خدمات</option><option>أخرى</option></select><button class="soft" type="button" onclick="$('imageSearchInput').click()">📷 بحث بالصورة</button><input id="imageSearchInput" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="searchProductsByImage(this)"></div><p class="muted" style="margin:6px 0 14px">اختر صورة من هاتفك للعثور على منتجات ذات صور وألوان متشابهة.</p>
 <div id="sellerAdsSection" style="margin:24px 0 30px;display:none"><h2>متاجر وبائعون مشاركون</h2><div id="sellerAds" class="grid"></div></div><div id="products" class="grid"><div class="empty">جارٍ تحميل المنتجات...</div></div>
 <section class="book-library" id="bookLibrary" aria-labelledby="booksTitle">
  <div class="book-library-head"><div><span class="promo-tag">مكتبة Tasahel Pro Max</span><h2 id="booksTitle">📚 مكتبة الكتب الإلكترونية</h2><p class="muted">تصفّح الكتب المتاحة وحمّل نسخ PDF مباشرة إلى جهازك.</p></div><button class="soft" type="button" onclick="loadBooks()">↻ تحديث المكتبة</button></div>
@@ -279,7 +279,54 @@ function scrollShop(){$('shop').scrollIntoView({behavior:'smooth'})}
 function openModal(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modal').classList.add('show')}
 function closeModal(){$('modal').classList.remove('show')}
 async function loadStore(){try{products=await request('/products');settings=await request('/settings');loadSellerAds()}catch(e){$('products').innerHTML='<div class="empty">تعذر الاتصال بالخادم حالياً. يرجى المحاولة لاحقاً.</div>';return}cart=cart.filter(x=>products.some(p=>Number(p.id)===Number(x.id)));updateCount();renderProducts();loadProductRatings()}
-function renderProducts(){const q=$('search').value.trim().toLowerCase(),cat=$('category').value;const list=products.filter(p=>(p.name||'').toLowerCase().includes(q)&&(!cat||p.category===cat));$('products').innerHTML=list.length?list.map(p=>'<article class="card"><div class="product-art">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" loading="lazy" onerror="this.remove()">':esc(p.emoji||'📦'))+'</div><div class="info"><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.category||'أخرى')+'</div><div class="price">'+money(currency()==='USD'?p.price_usd:p.price_sdg)+'</div><div class="review-line" id="rating-'+Number(p.id)+'">تحميل التقييمات...</div><button class="soft" onclick="openProductReviews('+Number(p.id)+')">⭐ التقييمات وآراء العملاء</button><button class="primary" style="margin-top:7px" onclick="addToCart('+Number(p.id)+')">أضف إلى السلة</button></div></article>').join(''):'<div class="empty">لا توجد منتجات في هذا القسم حالياً.</div>'}
+function imageHistogram(source){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();img.onload=()=>{
+   try{
+    const canvas=document.createElement('canvas');canvas.width=32;canvas.height=32;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,32,32);
+    const pixels=ctx.getImageData(0,0,32,32).data,hist=new Float32Array(64);
+    for(let i=0;i<pixels.length;i+=4){if(pixels[i+3]<32)continue;const r=pixels[i]>>6,g=pixels[i+1]>>6,b=pixels[i+2]>>6;hist[r*16+g*4+b]++}
+    let norm=0;for(const v of hist)norm+=v*v;norm=Math.sqrt(norm)||1;
+    for(let i=0;i<hist.length;i++)hist[i]/=norm;
+    resolve(hist);
+   }catch(e){reject(e)}
+  };
+  img.onerror=()=>reject(new Error('تعذر قراءة إحدى الصور'));
+  if(typeof source==='string'&&!source.startsWith('data:'))img.crossOrigin='anonymous';
+  img.src=source;
+ });
+}
+async function searchProductsByImage(input){
+ const file=input.files?.[0];if(!file)return;
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type)){alert('اختر صورة JPG أو PNG أو WEBP');input.value='';return}
+ if(file.size>6*1024*1024){alert('حجم الصورة كبير؛ الحد الأقصى 6 ميجابايت');input.value='';return}
+ const target=$('products');target.innerHTML='<div class="empty">جارٍ تحليل الصورة ومقارنتها بصور المنتجات...</div>';
+ const objectUrl=URL.createObjectURL(file);
+ try{
+  const query=await imageHistogram(objectUrl),ranked=[];
+  for(const p of products){
+   if(!p.image_url)continue;
+   try{
+    const candidate=await imageHistogram(p.image_url);let score=0;
+    for(let i=0;i<64;i++)score+=query[i]*candidate[i];
+    ranked.push({product:p,score});
+   }catch(_){}
+  }
+  ranked.sort((a,b)=>b.score-a.score);
+  const matches=ranked.filter(x=>x.score>0.05).slice(0,8);
+  if(!matches.length){
+   target.innerHTML='<div class="empty">لم نتمكن من مقارنة الصورة مع صور المنتجات. قد تكون صور المنتجات مستضافة على مصدر لا يسمح بالقراءة من المتصفح، أو لا توجد صور مضافة. جرّب البحث النصي أو أضف صوراً للمنتجات.</div>';
+   return;
+  }
+  target.innerHTML='<div class="full" style="grid-column:1/-1"><div class="notice">نتائج بحث بصري تجريبي — الترتيب يعتمد على تشابه ألوان الصور، وليس التعرف الذكي على نوع المنتج.</div><button class="soft" type="button" onclick="renderProducts()">العودة لكل المنتجات</button></div>'+matches.map(x=>productCardHTML(x.product)).join('');
+ }catch(e){target.innerHTML='<div class="empty">تعذر تحليل الصورة. جرّب صورة أخرى بصيغة JPG أو PNG أو WEBP.</div>'}
+ finally{URL.revokeObjectURL(objectUrl);input.value=''}
+}
+function productCardHTML(p){
+ return '<article class="card"><div class="product-art">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" loading="lazy" onerror="this.remove()">':esc(p.emoji||'📦'))+'</div><div class="info"><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.category||'أخرى')+'</div><div class="price">'+money(currency()==='USD'?p.price_usd:p.price_sdg)+'</div><div class="review-line" id="rating-'+Number(p.id)+'">تحميل التقييمات...</div><button class="soft" onclick="openProductReviews('+Number(p.id)+')">⭐ التقييمات وآراء العملاء</button><button class="primary" style="margin-top:7px" onclick="addToCart('+Number(p.id)+')">أضف إلى السلة</button></div></article>';
+}
+function renderProducts(){const q=$('search').value.trim().toLowerCase(),cat=$('category').value;const list=products.filter(p=>(p.name||'').toLowerCase().includes(q)&&(!cat||p.category===cat));$('products').innerHTML=list.length?list.map(productCardHTML).join(''):'<div class="empty">لا توجد منتجات في هذا القسم حالياً.</div>'}
 async function loadProductRatings(){for(const p of products){try{const d=await request('/products/'+p.id+'/reviews');const el=$('rating-'+p.id);if(el)el.innerHTML=d.count?'<span class=stars>★★★★★</span> '+d.average+'/5 ('+d.count+')':'لا توجد تقييمات بعد';}catch(_){}}}
 async function openProductReviews(id){const p=products.find(x=>Number(x.id)===Number(id));if(!p)return;openModal('تقييمات '+esc(p.name),'<p class=muted>جارٍ تحميل التقييمات...</p>');try{const d=await request('/products/'+id+'/reviews');const list=d.reviews.map(r=>'<div class=row><span><b>'+esc(r.customer_name)+'</b> <span class=stars>'+'★'.repeat(r.rating)+'</span><br>'+esc(r.comment)+'</span></div>').join('')||'<p class=muted>لا توجد مراجعات منشورة لهذا المنتج بعد.</p>'; $('modalBody').innerHTML='<div class=success>متوسط التقييم: '+d.average+'/5 • '+d.count+' مراجعة</div>'+list+'<h3>أضف تقييمك</h3><form class=form onsubmit="submitProductReview(event,'+id+')"><label>اسمك<input class=field name=customer_name required maxlength=80></label><label>التقييم<select class=field name=rating><option value=5>★★★★★ ممتاز</option><option value=4>★★★★ جيد جداً</option><option value=3>★★★ جيد</option><option value=2>★★ مقبول</option><option value=1>★ ضعيف</option></select></label><label class=full>رأيك في المنتج<textarea class=field name=comment required maxlength=1000 rows=3></textarea></label><button class="primary full">إرسال التقييم</button></form><p class=muted>لن يظهر تقييمك إلا بعد موافقة إدارة المتجر.</p>';}catch(e){$('modalBody').innerHTML='<div class=error>'+esc(e.message)+'</div>';}}
 async function submitProductReview(e,id){e.preventDefault();const f=new FormData(e.target);try{const d=await request('/products/'+id+'/reviews',{method:'POST',body:JSON.stringify({customer_name:f.get('customer_name'),rating:Number(f.get('rating')),comment:f.get('comment')})});$('modalBody').insertAdjacentHTML('afterbegin','<div class=success>'+esc(d.message)+'</div>');e.target.reset();}catch(err){alert(err.message)}}
