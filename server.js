@@ -12,7 +12,7 @@ const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(helmet());
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '2mb', strict: true }));
 const nodemailer = require('nodemailer');
 const ALERT_EMAIL = process.env.ALERT_EMAIL || 'Tasahelpromax@gmail.com';
 let mailTransport = null;
@@ -134,6 +134,8 @@ app.use('/api/admin', (req, res, next) => {
 });
 app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, limit: 180, standardHeaders: 'draft-7', legacyHeaders: false }));
 const orderSubmitLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false });
+// Protect customer order/loyalty lookups from automated ID-and-phone guessing.
+const orderLookupLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'محاولات كثيرة للتحقق. انتظر 15 دقيقة ثم حاول مجدداً.' } });
 const sellerRegisterLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false });
 const videoAdSubmitLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false });
 const videoEventLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false });
@@ -386,7 +388,7 @@ const reviewSubmitLimiter=rateLimit({windowMs:60*60*1000,limit:8,standardHeaders
 app.post('/api/products/:id/reviews',reviewSubmitLimiter,async(req,res)=>{const id=Number(req.params.id),name=cleanText(req.body?.customer_name,80),rating=Number(req.body?.rating),comment=cleanText(req.body?.comment,1000);if(!Number.isSafeInteger(id)||id<1||!name||!Number.isInteger(rating)||rating<1||rating>5||!comment)return res.status(400).json({error:'أدخل الاسم والتقييم والتعليق بشكل صحيح'});try{const p=await pool.query('SELECT id FROM products WHERE id=$1 AND active=TRUE',[id]);if(!p.rowCount)return res.status(404).json({error:'المنتج غير متاح'});const r=await pool.query("INSERT INTO product_reviews(product_id,customer_name,rating,comment) VALUES($1,$2,$3,$4) RETURNING id,status,created_at",[id,name,rating,comment]);res.status(201).json({message:'وصل تقييمك، وسيظهر بعد مراجعة الإدارة.',review:r.rows[0]});}catch(_){res.status(500).json({error:'تعذر إرسال التقييم حالياً'});}});
 app.get('/api/admin/reviews',adminOnly,async(_req,res)=>{try{const {rows}=await pool.query("SELECT r.*,p.name AS product_name FROM product_reviews r JOIN products p ON p.id=r.product_id ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END,r.created_at DESC LIMIT 500");res.set('Cache-Control','no-store');res.json(rows);}catch(_){res.status(500).json({error:'تعذر تحميل المراجعات'});}});
 app.patch('/api/admin/reviews/:id',adminOnly,async(req,res)=>{const id=Number(req.params.id),action=req.body?.action;if(!Number.isSafeInteger(id)||id<1||!['approve','reject'].includes(action))return res.status(400).json({error:'طلب مراجعة غير صالح'});try{const status=action==='approve'?'approved':'rejected',r=await pool.query('UPDATE product_reviews SET status=$1,reviewed_at=NOW() WHERE id=$2 RETURNING id,status',[status,id]);if(!r.rowCount)return res.status(404).json({error:'التقييم غير موجود'});res.json({ok:true,message:action==='approve'?'تم اعتماد التقييم ونشره':'تم رفض التقييم'});}catch(_){res.status(500).json({error:'تعذر تحديث التقييم'});}});
-app.get('/api/orders/:id/track', async (req,res) => {
+app.get('/api/orders/:id/track', orderLookupLimiter, async (req,res) => {
   const id=Number(req.params.id), phone=cleanText(req.query.phone,40);
   if (!Number.isSafeInteger(id) || id<1 || !phone) return res.status(400).json({error:'أدخل رقم الطلب ورقم الهاتف'});
   try {
@@ -430,7 +432,7 @@ app.get('/api/admin/orders',adminOnly,async (_req,res)=>{
 });
 
 // Loyalty balance: customer must provide both a phone number and a real order ID as proof of order access.
-app.get('/api/loyalty/balance',async(req,res)=>{
+app.get('/api/loyalty/balance',orderLookupLimiter,async(req,res)=>{
   const phone=cleanText(req.query.phone,40),orderId=Number(req.query.order_id);
   if(!phone||!Number.isSafeInteger(orderId)||orderId<1)return res.status(400).json({error:'أدخل رقم الهاتف ورقم طلب صحيحاً للتحقق.'});
   try{
