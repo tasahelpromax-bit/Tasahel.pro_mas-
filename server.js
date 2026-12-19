@@ -338,6 +338,9 @@ app.post('/api/orders', orderSubmitLimiter, async (req,res) => {
       await client.query('INSERT INTO order_risk_alerts(order_id,risk_score,reasons) VALUES($1,$2,$3::jsonb) ON CONFLICT(order_id) DO NOTHING',[result.rows[0].id,reasons.length,JSON.stringify(reasons)]);
     }
     await client.query('COMMIT');
+    const savedOrder=result.rows[0];
+    queueSystemAlert('new-order:'+savedOrder.id,'طلب شراء جديد #'+savedOrder.id,
+      'تم استلام طلب جديد في Tasahel Pro Max.\nرقم الطلب: '+savedOrder.id+'\nالعميل: '+name+'\nالهاتف: '+phone+'\nالإجمالي: '+savedOrder.total+' '+savedOrder.currency+'\nطريقة الدفع: '+(cleanText(b.payment,60)||'بنكك')+'\nالوقت: '+new Date().toISOString());
     if(reasons.length)sendPushNotification('admin','تنبيه مراجعة طلب','الطلب رقم '+result.rows[0].id+' يحتاج مراجعة: '+reasons.join('، '),'/').catch(()=>{});
     res.status(201).json({message:'تم استلام طلبك',order:result.rows[0],review_notice:reasons.length?'قد يحتاج الطلب إلى مراجعة الإدارة.':'بدون تنبيه مراجعة'});
   } catch (e) { await client.query('ROLLBACK'); res.status(400).json({error:['أحد المنتجات لم يعد متاحاً','رمز الخصم غير صالح','رمز الإحالة غير صالح أو غير نشط'].includes(e.message)?e.message:'تعذر تسجيل الطلب'}); }
@@ -540,6 +543,8 @@ app.post('/api/sellers/register', sellerRegisterLimiter, async (req,res) => {
   try {
     const r=await pool.query('INSERT INTO sellers(shop_name,owner_name,phone,whatsapp,country,description,product_name,product_price,currency,image_url) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id,status,created_at',
       [shop,owner,phone,cleanText(b.whatsapp,40),country,cleanText(b.description,1000),cleanText(b.product_name,160),price,currency,cleanImageUrl(b.image_url)]);
+    queueSystemAlert('seller-registration:'+r.rows[0].id,'طلب تسجيل تاجر جديد #'+r.rows[0].id,
+      'وصل طلب تسجيل تاجر جديد.\nرقم الطلب: '+r.rows[0].id+'\nاسم المتجر: '+shop+'\nالمسؤول: '+owner+'\nالهاتف: '+phone+'\nالدولة: '+country+'\nالوقت: '+new Date().toISOString());
     res.status(201).json({message:'تم استلام طلب تسجيلك. ستراجعه الإدارة قبل النشر.',seller:r.rows[0]});
   } catch (_) { res.status(500).json({error:'تعذر تسجيل الطلب حالياً'}); }
 });
@@ -591,6 +596,8 @@ app.post('/api/video-ads', videoAdSubmitLimiter, async(req,res)=>{
   if(!title||!seller||!phone||!validVideoUrl(url)) return res.status(400).json({error:'أكمل البيانات وأدخل رابط فيديو HTTPS من YouTube أو Vimeo أو ملف MP4/WebM/OGG صالح.'});
   try {
     const r=await pool.query("INSERT INTO video_ads(title,description,seller_name,phone,video_url) VALUES($1,$2,$3,$4,$5) RETURNING id,status,created_at",[title,description,seller,phone,url]);
+    queueSystemAlert('video-ad-request:'+r.rows[0].id,'طلب إعلان فيديو جديد #'+r.rows[0].id,
+      'وصل طلب إعلان فيديو جديد للمراجعة.\nرقم الطلب: '+r.rows[0].id+'\nعنوان الإعلان: '+title+'\nصاحب الإعلان: '+seller+'\nالهاتف: '+phone+'\nرابط الفيديو: '+url+'\nالوقت: '+new Date().toISOString());
     res.status(201).json({message:'تم استلام طلب إعلان الفيديو. سيظهر بعد موافقة الإدارة.',ad:r.rows[0]});
   } catch (_) { res.status(500).json({error:'تعذر إرسال طلب إعلان الفيديو حالياً'}); }
 });
