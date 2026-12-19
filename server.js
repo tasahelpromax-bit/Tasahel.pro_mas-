@@ -180,6 +180,20 @@ async function initDb() {
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
   await pool.query('CREATE INDEX IF NOT EXISTS loyalty_ledger_phone_idx ON loyalty_ledger(phone,created_at DESC)');
+  await pool.query(`CREATE TABLE IF NOT EXISTS affiliate_partners (
+    id BIGSERIAL PRIMARY KEY, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+    phone TEXT NOT NULL, commission_rate NUMERIC(5,2) NOT NULL CHECK(commission_rate > 0 AND commission_rate <= 30),
+    active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS affiliate_commissions (
+    id BIGSERIAL PRIMARY KEY, affiliate_id BIGINT NOT NULL REFERENCES affiliate_partners(id),
+    order_id BIGINT NOT NULL UNIQUE REFERENCES orders(id) ON DELETE CASCADE,
+    amount NUMERIC(14,2) NOT NULL CHECK(amount >= 0), currency TEXT NOT NULL CHECK(currency IN ('SDG','USD')),
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','paid','rejected')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), reviewed_at TIMESTAMPTZ
+  )`);
+  await pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS affiliate_code TEXT');
+  await pool.query('CREATE INDEX IF NOT EXISTS affiliate_commissions_status_idx ON affiliate_commissions(status,created_at DESC)');
 
 }
 
@@ -294,9 +308,15 @@ app.post('/api/orders', orderSubmitLimiter, async (req,res) => {
     const discount=total*couponPercent/100;
     total=Math.max(0,total-discount);
     const orderNotes=[cleanText(b.notes,1000),couponCode?'Coupon '+couponCode+' ('+couponPercent+'% discount)':''].filter(Boolean).join(' | ').slice(0,1000);
+    const affiliateCode=cleanText(b.affiliate_code,24).toUpperCase();
+    let affiliate=null;
+    if(affiliateCode){
+      const found=await client.query('SELECT id,phone FROM affiliate_partners WHERE code=$1 AND active=TRUE',[affiliateCode]);
+      if(found.rowCount) affiliate=found.rows[0];
+    }
     const result=await client.query(
-      'INSERT INTO orders(customer_name,phone,address,currency,payment_method,notes,items,total) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,status,created_at,total,currency',
-      [name,phone,address,currency,cleanText(b.payment,60)||'بنكك',orderNotes,JSON.stringify(verified),total]
+      'INSERT INTO orders(customer_name,phone,address,currency,payment_method,notes,items,total,affiliate_code) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,status,created_at,total,currency',
+      [name,phone,address,currency,cleanText(b.payment,60)||'بنكك',orderNotes,JSON.stringify(verified),total,affiliate?affiliateCode:null]
     );
     await client.query('COMMIT');
     res.status(201).json({message:'تم استلام طلبك',order:result.rows[0]});
@@ -347,6 +367,44 @@ app.get('/api/loyalty/balance',async(req,res)=>{
     res.set('Cache-Control','no-store');
     res.json({points:balance.rows[0].points,rewarded_orders:balance.rows[0].rewarded_orders,rule:'نقطة لكل 10,000 جنيه سوداني أو لكل دولار أمريكي في الطلبات التي تم تسليمها.'});
   }catch(_){res.status(500).json({error:'تعذر تحميل رصيد النقاط حالياً.'});}
+});
+app.get('/api/admin/affiliates',adminOnly,async(_req,res)=>{
+  try{
+    const {rows}=await pool.query(`SELECT a.id,a.code,a.name,a.phone,a.commission_rate,a.active,a.created_at,
+      COUNT(c.id)::int AS commissions_count,
+      COALESCE(SUM(c.amount) FILTER(WHERE c.status IN ('pending','approved')),0)::numeric AS unpaid_total,
+      COALESCE(SUM(c.amount) FILTER(WHERE c.status='paid'),0)::numeric AS paid_total
+      FROM affiliate_partners a LEFT JOIN affiliate_commissions c ON c.affiliate_id=a.id
+      GROUP BY a.id ORDER BY a.created_at DESC LIMIT 300`);
+    res.set('Cache-Control','no-store');res.json(rows);
+  }catch(_){res.status(500).json({error:'تعذر تحميل شركاء التسويق بالعمولة'});}
+});
+app.post('/api/admin/affiliates',adminOnly,async(req,res)=>{
+  const name=cleanText(req.body?.name,120),phone=cleanText(req.body?.phone,40);
+  const rate=Number(req.body?.commission_rate),code=cleanText(req.body?.code,24).toUpperCase().replace(/[^A-Z0-9_-]/g,'');
+  if(!name||!phone||!code||!/^[A-Z0-9_-]{4,24}$/.test(code)||!Number.isFinite(rate)||rate<=0||rate>30)
+    return res.status(400).json({error:'أدخل الاسم والهاتف ورمزاً من 4 إلى 24 حرفاً ونسبة بين 0.1 و30%.'});
+  try{
+    const {rows}=await pool.query('INSERT INTO affiliate_partners(code,name,phone,commission_rate) VALUES($1,$2,$3,$4) RETURNING id,code,name,phone,commission_rate,active',[code,name,phone,rate]);
+    res.status(201).json(rows[0]);
+  }catch(e){res.status(e.code==='23505'?409:500).json({error:e.code==='23505'?'رمز الإحالة مستخدم بالفعل':'تعذر إنشاء شريك التسويق'});}
+});
+app.get('/api/admin/affiliate-commissions',adminOnly,async(_req,res)=>{
+  try{
+    const {rows}=await pool.query(`SELECT c.id,c.order_id,c.amount,c.currency,c.status,c.created_at,a.code,a.name,a.phone
+      FROM affiliate_commissions c JOIN affiliate_partners a ON a.id=c.affiliate_id
+      ORDER BY c.created_at DESC LIMIT 500`);
+    res.set('Cache-Control','no-store');res.json(rows);
+  }catch(_){res.status(500).json({error:'تعذر تحميل سجل العمولات'});}
+});
+app.patch('/api/admin/affiliate-commissions/:id',adminOnly,async(req,res)=>{
+  const id=Number(req.params.id),status=cleanText(req.body?.status,20);
+  if(!Number.isSafeInteger(id)||id<1||!['approved','paid','rejected'].includes(status))return res.status(400).json({error:'حالة عمولة غير صالحة'});
+  try{
+    const {rows}=await pool.query("UPDATE affiliate_commissions SET status=$1,reviewed_at=NOW() WHERE id=$2 AND status IN ('pending','approved') RETURNING id,status",[status,id]);
+    if(!rows.length)return res.status(404).json({error:'العمولة غير موجودة أو سبق إغلاقها'});
+    res.json(rows[0]);
+  }catch(_){res.status(500).json({error:'تعذر تحديث حالة العمولة'});}
 });
 app.get('/api/admin/loyalty',adminOnly,async(_req,res)=>{
   try{
@@ -401,6 +459,11 @@ app.patch('/api/admin/orders/:id',adminOnly,async (req,res)=>{
       awarded=order.currency==='USD'?Math.floor(Number(order.total)):Math.floor(Number(order.total)/10000);
       if(awarded>0){
         await client.query('INSERT INTO loyalty_ledger(order_id,phone,points,currency,order_total) VALUES($1,$2,$3,$4,$5) ON CONFLICT(order_id) DO NOTHING',[order.id,order.phone,awarded,order.currency,order.total]);
+      }
+      const affiliateOrder=await client.query('SELECT o.id,o.phone,o.total,o.currency,o.affiliate_code,a.id AS affiliate_id,a.phone AS affiliate_phone,a.commission_rate FROM orders o JOIN affiliate_partners a ON a.code=o.affiliate_code AND a.active=TRUE WHERE o.id=$1',[order.id]);
+      if(affiliateOrder.rowCount && affiliateOrder.rows[0].phone!==affiliateOrder.rows[0].affiliate_phone){
+        const x=affiliateOrder.rows[0],commission=Number((Number(x.total)*Number(x.commission_rate)/100).toFixed(2));
+        if(commission>0) await client.query("INSERT INTO affiliate_commissions(affiliate_id,order_id,amount,currency) VALUES($1,$2,$3,$4) ON CONFLICT(order_id) DO NOTHING",[x.affiliate_id,x.id,commission,x.currency]);
       }
     }
     await client.query('COMMIT');
