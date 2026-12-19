@@ -312,7 +312,8 @@ app.post('/api/orders', orderSubmitLimiter, async (req,res) => {
     let affiliate=null;
     if(affiliateCode){
       const found=await client.query('SELECT id,phone FROM affiliate_partners WHERE code=$1 AND active=TRUE',[affiliateCode]);
-      if(found.rowCount) affiliate=found.rows[0];
+      if(!found.rowCount) throw new Error('رمز الإحالة غير صالح أو غير نشط');
+      affiliate=found.rows[0];
     }
     const result=await client.query(
       'INSERT INTO orders(customer_name,phone,address,currency,payment_method,notes,items,total,affiliate_code) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,status,created_at,total,currency',
@@ -320,7 +321,7 @@ app.post('/api/orders', orderSubmitLimiter, async (req,res) => {
     );
     await client.query('COMMIT');
     res.status(201).json({message:'تم استلام طلبك',order:result.rows[0]});
-  } catch (e) { await client.query('ROLLBACK'); res.status(400).json({error:['أحد المنتجات لم يعد متاحاً','رمز الخصم غير صالح'].includes(e.message)?e.message:'تعذر تسجيل الطلب'}); }
+  } catch (e) { await client.query('ROLLBACK'); res.status(400).json({error:['أحد المنتجات لم يعد متاحاً','رمز الخصم غير صالح','رمز الإحالة غير صالح أو غير نشط'].includes(e.message)?e.message:'تعذر تسجيل الطلب'}); }
   finally { client.release(); }
 });
 app.get('/api/products/:id/reviews',async(req,res)=>{const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'منتج غير صالح'});try{const {rows}=await pool.query("SELECT id,customer_name,rating,comment,created_at FROM product_reviews WHERE product_id=$1 AND status='approved' ORDER BY created_at DESC LIMIT 50",[id]);const a=await pool.query("SELECT COALESCE(ROUND(AVG(rating)::numeric,1),0) AS average,COUNT(*)::int AS count FROM product_reviews WHERE product_id=$1 AND status='approved'",[id]);res.set('Cache-Control','no-store');res.json({reviews:rows,average:Number(a.rows[0].average),count:a.rows[0].count});}catch(_){res.status(500).json({error:'تعذر تحميل التقييمات'});}});
