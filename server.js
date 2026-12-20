@@ -53,7 +53,11 @@ async function sendSystemAlert(subject, message) {
     }
   }
 
-  // Retain SMTP as a fallback for non-Render environments.
+  // SMTP is opt-in. Render Free blocks outbound SMTP; use the HTTPS Resend API above.
+  if (process.env.SMTP_ENABLED !== 'true') {
+    console.warn('[ALERT_EMAIL_NOT_CONFIGURED] Email alerts require RESEND_API_KEY; SMTP fallback is disabled unless SMTP_ENABLED=true.');
+    return false;
+  }
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
     console.error('[ALERT_EMAIL_NOT_CONFIGURED] Set RESEND_API_KEY to enable email alerts on Render Free.');
@@ -445,7 +449,14 @@ app.post('/api/admin/agent/chat',adminOnly,adminAgentLimiter,async(req,res)=>{
   const instructions='أنت وكيل إدارة متجر Tasahel Pro Max. أجب بالعربية الواضحة ما لم يطلب المدير لغة أخرى. اعتمد فقط على بيانات المتجر المرفقة ولا تخترع أرقاماً أو عمليات تمت. ساعد في المبيعات وخدمة العملاء والمنتجات والطلبات والتسويق وتحسين التشغيل. اذكر عندما تكون البيانات غير كافية. أنت مستشار قراءة وتحليل فقط: لا تدّع تنفيذ أي تغيير، ولا تطلب كلمات مرور أو مفاتيح سرية، ولا تكشف بيانات العملاء الشخصية. لا تغيّر أسعاراً أو طلبات أو إعلانات أو مدفوعات؛ قدم توصية وخطوات ليوافق عليها المدير.';
   const upstream=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{'Authorization':'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_MODEL||'gpt-6.3-astra',instructions,input:[{role:'developer',content:'ملخص بيانات المتجر الحالي: '+JSON.stringify(context)},...history,{role:'user',content:message}],max_output_tokens:700,store:false}),signal:AbortSignal.timeout(45000)});
   const data=await upstream.json().catch(()=>({}));
-  if(!upstream.ok){console.error('[ADMIN_AGENT_API_ERROR] status='+upstream.status+' type='+String(data.error?.type||'unknown'));return res.status(upstream.status===429?429:502).json({error:upstream.status===429?'خدمة الذكاء الاصطناعي مشغولة حالياً. حاول لاحقاً.':'تعذر الحصول على رد من خدمة المساعد. تحقق من إعداد مفتاح API وحالة الحساب.'});}
+  if(!upstream.ok){
+   const apiCode=String(data.error?.code||data.error?.type||'unknown');
+   console.error('[ADMIN_AGENT_API_ERROR] status='+upstream.status+' code='+apiCode.slice(0,100));
+   if(upstream.status===401)return res.status(502).json({error:'مفتاح OpenAI API غير صالح أو منتهي. أنشئ مفتاحاً جديداً وضعه في OPENAI_API_KEY داخل Render ثم أعد النشر.'});
+   if(upstream.status===403)return res.status(502).json({error:'حساب OpenAI رفض الطلب بسبب الصلاحيات أو الفوترة. راجع إعدادات الحساب والفوترة.'});
+   if(upstream.status===404)return res.status(502).json({error:'نموذج الذكاء الاصطناعي المحدد غير متاح لهذا الحساب. راجع OPENAI_MODEL في Render.'});
+   return res.status(upstream.status===429?429:502).json({error:upstream.status===429?'خدمة الذكاء الاصطناعي مشغولة حالياً. تحقق من حدود الاستخدام وحاول لاحقاً.':'تعذر الحصول على رد من خدمة المساعد. راجع إعدادات API وحالة الحساب.'});
+  }
   const answer=(data.output||[]).filter(x=>x.type==='message').flatMap(x=>x.content||[]).filter(x=>x.type==='output_text').map(x=>x.text||'').join('\n').trim();
   if(!answer)return res.status(502).json({error:'لم يصل رد نصي من المساعد. حاول مرة أخرى.'});
   res.set('Cache-Control','no-store');res.json({answer,model:data.model||process.env.OPENAI_MODEL||'gpt-6.3-astra'});
