@@ -242,6 +242,8 @@ async function initDb() {
   await pool.query('CREATE INDEX IF NOT EXISTS order_risk_alerts_status_idx ON order_risk_alerts(status,created_at DESC)');
   await pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS affiliate_code TEXT');
   await pool.query('CREATE INDEX IF NOT EXISTS affiliate_commissions_status_idx ON affiliate_commissions(status,created_at DESC)');
+  await pool.query(`CREATE TABLE IF NOT EXISTS jobs (id BIGSERIAL PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', job_type TEXT NOT NULL DEFAULT 'عن بُعد', location TEXT NOT NULL DEFAULT '', contact_email TEXT NOT NULL DEFAULT '', active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+  await pool.query('CREATE INDEX IF NOT EXISTS jobs_active_created_idx ON jobs(active,created_at DESC)');
 
 }
 
@@ -706,6 +708,34 @@ app.patch('/api/admin/video-ads/:id',adminOnly,async(req,res)=>{
     res.json({ok:true,ad:r.rows[0],message:action==='approve'?'تمت الموافقة على إعلان الفيديو':'تم إيقاف/رفض إعلان الفيديو'});
   } catch (_) {res.status(500).json({error:'تعذر تحديث إعلان الفيديو'});}
 });
+
+app.get('/api/jobs',async(_req,res)=>{
+  try{const {rows}=await pool.query("SELECT id,title,description,job_type,location,contact_email,created_at FROM jobs WHERE active=TRUE ORDER BY created_at DESC");res.set('Cache-Control','no-store');res.json(rows)}
+  catch(_){res.status(500).json({error:'تعذر تحميل الوظائف حالياً'});}
+});
+app.get('/api/admin/jobs',adminOnly,async(_req,res)=>{
+  try{const {rows}=await pool.query("SELECT id,title,description,job_type,location,contact_email,active,created_at FROM jobs ORDER BY created_at DESC");res.json(rows)}
+  catch(_){res.status(500).json({error:'تعذر تحميل إدارة الوظائف'});}
+});
+app.post('/api/admin/jobs',adminOnly,async(req,res)=>{
+  const title=cleanText(req.body?.title,120),description=cleanText(req.body?.description,2000),job_type=cleanText(req.body?.job_type,60)||'عن بُعد',location=cleanText(req.body?.location,120),contact_email=cleanText(req.body?.contact_email,180);
+  if(title.length<3||description.length<10)return res.status(400).json({error:'أدخل عنوان الوظيفة ووصفاً لا يقل عن 10 أحرف'});
+  if(contact_email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact_email))return res.status(400).json({error:'البريد الإلكتروني غير صالح'});
+  try{const {rows}=await pool.query("INSERT INTO jobs(title,description,job_type,location,contact_email) VALUES($1,$2,$3,$4,$5) RETURNING *",[title,description,job_type,location,contact_email]);res.status(201).json(rows[0])}
+  catch(_){res.status(500).json({error:'تعذر حفظ الوظيفة'});}
+});
+app.patch('/api/admin/jobs/:id',adminOnly,async(req,res)=>{
+  const id=Number(req.params.id),active=req.body?.active;
+  if(!Number.isSafeInteger(id)||id<1||typeof active!=='boolean')return res.status(400).json({error:'بيانات تحديث الوظيفة غير صالحة'});
+  try{const {rows}=await pool.query("UPDATE jobs SET active=$2,updated_at=NOW() WHERE id=$1 RETURNING id,active",[id,active]);if(!rows.length)return res.status(404).json({error:'الوظيفة غير موجودة'});res.json(rows[0])}
+  catch(_){res.status(500).json({error:'تعذر تحديث حالة الوظيفة'});}
+});
+app.delete('/api/admin/jobs/:id',adminOnly,async(req,res)=>{
+  const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'رقم الوظيفة غير صالح'});
+  try{const r=await pool.query('DELETE FROM jobs WHERE id=$1',[id]);if(!r.rowCount)return res.status(404).json({error:'الوظيفة غير موجودة'});res.json({ok:true})}
+  catch(_){res.status(500).json({error:'تعذر حذف الوظيفة'});}
+});
+
 app.get('/api/settings',async(_req,res)=>{
   try { const {rows}=await pool.query("SELECT key,value FROM store_settings WHERE key IN ('bankak','phone')"); res.json(Object.fromEntries(rows.map(x=>[x.key,x.value]))); }
   catch (_) { res.status(500).json({error:'تعذر تحميل إعدادات المتجر'}); }
