@@ -560,11 +560,9 @@ async function generateMarketing(event){
 
 function openJobs(){
  const jobsHtml=
-  '<p class="muted" style="line-height:1.9">تابع فرص العمل والتعاون مع Tasahel Pro Max. سيتم الإعلان عن الوظائف الجديدة هنا عند اعتمادها.</p>'+
-  '<div class="card" style="padding:16px;margin:12px 0"><h3 style="margin:0 0 8px">💻 مسؤول خدمة العملاء</h3><p class="muted">النوع: عن بُعد · الدوام: حسب الاتفاق</p><p style="line-height:1.8">متابعة استفسارات العملاء والطلبات والرد باحترافية.</p><span class="badge" style="display:inline-block;background:#edf4ef;color:#123b30;padding:6px 10px;border-radius:20px">استقبال الاهتمام</span></div>'+
-  '<div class="card" style="padding:16px;margin:12px 0"><h3 style="margin:0 0 8px">📣 مسوّق إلكتروني</h3><p class="muted">النوع: عن بُعد · الدوام: مرن</p><p style="line-height:1.8">المساعدة في الترويج للمتجر والتواصل مع البائعين والعملاء.</p><span style="display:inline-block;background:#edf4ef;color:#123b30;padding:6px 10px;border-radius:20px">استقبال الاهتمام</span></div>'+
-  '<div class="notice">هذه فرص تعريفية أولية وليست إعلان توظيف مؤكد أو ضماناً للتعيين. أرسل سيرتك الذاتية واسم الوظيفة التي تهمك إلى بريد الإدارة.</div>'+
-  '<a class="primary" style="display:block;text-align:center;text-decoration:none;padding:13px;border-radius:12px" href="mailto:Tasahelpromax@gmail.com?subject='+encodeURIComponent('طلب التقديم على وظيفة - Tasahel Pro Max')+'&body='+encodeURIComponent('الاسم الكامل:\nالوظيفة المطلوبة:\nرقم التواصل:\nنبذة عن الخبرة:\n\nأرفق السيرة الذاتية بهذا البريد.')+'">إرسال طلب التقديم بالبريد الإلكتروني</a>';
+  '<p style="line-height:1.9">مرحباً بك في صفحة الوظائف لدى Tasahel Pro Max. سننشر هنا فرص العمل المعتمدة عند توفرها.</p>'+
+  '<div class="notice"><strong>لا توجد وظائف معلنة حالياً.</strong><br>يمكنك إرسال سيرتك الذاتية وبيانات التواصل إلى الإدارة لتسجيل اهتمامك بالفرص القادمة. إرسال السيرة الذاتية لا يعني ضمان التوظيف.</div>'+
+  '<a class="primary" style="display:block;text-align:center;text-decoration:none;padding:13px;border-radius:12px" href="mailto:Tasahelpromax@gmail.com?subject='+encodeURIComponent('اهتمام بفرص العمل - Tasahel Pro Max')+'&body='+encodeURIComponent('الاسم الكامل:\\nالوظيفة أو المجال المهني:\\nرقم التواصل:\\nنبذة مختصرة عن الخبرة:\\n')+'">إرسال السيرة الذاتية إلى الإدارة</a>';
  openModal('💼 الوظائف وفرص العمل',jobsHtml);
 }
 
