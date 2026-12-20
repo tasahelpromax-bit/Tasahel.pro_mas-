@@ -196,7 +196,7 @@ body{background:linear-gradient(180deg,#fbf8ff 0%,#f5effc 100%);color:var(--ink)
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button type="button" class="notify-btn" id="languageToggle" onclick="toggleStoreLanguage()" aria-label="Switch language">English</button><button type="button" id="marketingAssistantBtn" data-open-marketing>🤖 مساعد التسويق</button><button onclick="scrollShop()">المتجر</button><button onclick="scrollBooks()">📚 مكتبة الكتب</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button><button type="button" class="notify-btn" onclick="window.location.href='mailto:Tasahelpromax@gmail.com?subject=رسالة%20إلى%20إدارة%20Tasahel%20Pro%20Max&body=مرحباً%20إدارة%20تساهل%20برو%20ماكس،%0A%0Aموضوع%20الرسالة:%20%0A%0Aتفاصيل%20الرسالة:%20%0A'">✉️ مراسلة الإدارة</button></nav></header>
+<header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button type="button" class="notify-btn" id="languageToggle" onclick="toggleStoreLanguage()" aria-label="Switch language">English</button><button type="button" id="marketingAssistantBtn" data-open-marketing>🤖 مساعد التسويق</button><button onclick="scrollShop()">المتجر</button><button onclick="scrollBooks()">📚 مكتبة الكتب</button><button type="button" class="notify-btn" id="jobsBtn" onclick="openJobs()">💼 الوظائف</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button><button type="button" class="notify-btn" onclick="window.location.href='mailto:Tasahelpromax@gmail.com?subject=رسالة%20إلى%20إدارة%20Tasahel%20Pro%20Max&body=مرحباً%20إدارة%20تساهل%20برو%20ماكس،%0A%0Aموضوع%20الرسالة:%20%0A%0Aتفاصيل%20الرسالة:%20%0A'">✉️ مراسلة الإدارة</button></nav></header>
 
 <section class="market-panel" aria-label="الوقت المحلي وأسعار العملات">
  <div class="market-card">
@@ -303,6 +303,14 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 function scrollShop(){$('shop').scrollIntoView({behavior:'smooth'})}
 function openModal(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modal').classList.add('show')}
 function closeModal(){$('modal').classList.remove('show')}
+async function openJobs(){
+ openModal('💼 الوظائف والفرص المتاحة','<div class="notice">جارٍ تحميل الوظائف المتاحة...</div><div id="jobsList" aria-live="polite"></div>');
+ const target=$('jobsList');if(!target)return;
+ try{
+  const jobs=await request('/jobs');
+  target.innerHTML=jobs.length?jobs.map(job=>'<article class="book-card" style="margin:10px 0"><h3>'+esc(job.title)+'</h3><p>'+esc(job.description||'')+'</p><div class="book-meta">📍 '+esc(job.location||'عن بُعد')+' · '+esc(job.job_type||'وظيفة')+'</div>'+(job.contact_email?'<a class="primary" style="display:inline-block;text-decoration:none;padding:12px 16px;border-radius:10px" href="mailto:'+encodeURIComponent(job.contact_email)+'?subject='+encodeURIComponent('التقديم على وظيفة: '+job.title)+'">التقديم عبر البريد الإلكتروني</a>':'<div class="muted">يرجى متابعة تفاصيل التواصل المعلنة مع الإدارة.</div>')+'</article>').join(''):'<div class="empty">لا توجد وظائف منشورة حالياً. يرجى زيارة الصفحة لاحقاً.</div>';
+ }catch(error){target.innerHTML='<div class="error">تعذر تحميل الوظائف: '+esc(error.message)+'<br>حاول تحديث الصفحة بعد قليل.</div>'}
+}
 async function loadStore(){try{products=await request('/products');settings=await request('/settings');loadSellerAds()}catch(e){$('products').innerHTML='<div class="empty">تعذر الاتصال بالخادم حالياً. يرجى المحاولة لاحقاً.</div>';return}cart=cart.filter(x=>products.some(p=>Number(p.id)===Number(x.id)));updateCount();renderProducts();loadProductRatings()}
 function imageHistogram(source){
  return new Promise((resolve,reject)=>{
