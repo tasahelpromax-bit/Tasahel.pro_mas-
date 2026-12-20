@@ -426,6 +426,31 @@ app.patch('/api/admin/order-risk-alerts/:id',adminOnly,async(req,res)=>{
     if(!result.rowCount)return res.status(404).json({error:'التنبيه غير موجود'});res.json(result.rows[0]);
   }catch(_){res.status(500).json({error:'تعذر تحديث حالة التنبيه'});}
 });
+
+const adminAgentLimiter=rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:'draft-7',legacyHeaders:false,message:{error:'وصلت إلى حد الاستخدام المؤقت للمساعد. حاول بعد قليل.'}});
+app.get('/api/admin/agent/status',adminOnly,(_req,res)=>{res.set('Cache-Control','no-store');res.json({configured:Boolean(process.env.OPENAI_API_KEY),model:process.env.OPENAI_MODEL||'gpt-6.3-astra'});});
+app.post('/api/admin/agent/chat',adminOnly,adminAgentLimiter,async(req,res)=>{
+ if(!process.env.OPENAI_API_KEY)return res.status(503).json({error:'المساعد الذكي غير مفعّل بعد. أضف OPENAI_API_KEY في Render Environment Variables ثم أعد النشر.'});
+ const message=cleanText(req.body?.message,2000);if(!message)return res.status(400).json({error:'اكتب سؤالك أولاً.'});
+ const history=(Array.isArray(req.body?.history)?req.body.history.slice(-10):[]).filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.content==='string').map(x=>({role:x.role,content:x.content.slice(0,1500)}));
+ try{
+  const [o,p,r,v,s]=await Promise.all([
+   pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE status='جديد')::int AS new_count,COUNT(*) FILTER(WHERE status='قيد التجهيز')::int AS processing_count,COUNT(*) FILTER(WHERE status IN ('تم التسليم','مكتمل'))::int AS completed_count FROM orders"),
+   pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE active=true)::int AS active FROM products"),
+   pool.query("SELECT COUNT(*) FILTER(WHERE status='pending')::int AS pending FROM order_risk_alerts"),
+   pool.query("SELECT COUNT(*) FILTER(WHERE status='pending')::int AS pending FROM product_reviews"),
+   pool.query("SELECT currency,COALESCE(SUM(total),0)::numeric(14,2) AS revenue,COUNT(*)::int AS count FROM orders WHERE created_at>=NOW()-INTERVAL '7 days' GROUP BY currency")
+  ]);
+  const context={orders:o.rows[0],products:p.rows[0],pendingRiskAlerts:Number(r.rows[0]?.pending||0),pendingReviews:Number(v.rows[0]?.pending||0),last7DaysSales:s.rows.map(x=>({currency:x.currency,revenue:String(x.revenue),orders:x.count}))};
+  const instructions='أنت وكيل إدارة متجر Tasahel Pro Max. أجب بالعربية الواضحة ما لم يطلب المدير لغة أخرى. اعتمد فقط على بيانات المتجر المرفقة ولا تخترع أرقاماً أو عمليات تمت. ساعد في المبيعات وخدمة العملاء والمنتجات والطلبات والتسويق وتحسين التشغيل. اذكر عندما تكون البيانات غير كافية. أنت مستشار قراءة وتحليل فقط: لا تدّع تنفيذ أي تغيير، ولا تطلب كلمات مرور أو مفاتيح سرية، ولا تكشف بيانات العملاء الشخصية. لا تغيّر أسعاراً أو طلبات أو إعلانات أو مدفوعات؛ قدم توصية وخطوات ليوافق عليها المدير.';
+  const upstream=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{'Authorization':'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_MODEL||'gpt-6.3-astra',instructions,input:[{role:'developer',content:'ملخص بيانات المتجر الحالي: '+JSON.stringify(context)},...history,{role:'user',content:message}],max_output_tokens:700,store:false}),signal:AbortSignal.timeout(45000)});
+  const data=await upstream.json().catch(()=>({}));
+  if(!upstream.ok){console.error('[ADMIN_AGENT_API_ERROR] status='+upstream.status+' type='+String(data.error?.type||'unknown'));return res.status(upstream.status===429?429:502).json({error:upstream.status===429?'خدمة الذكاء الاصطناعي مشغولة حالياً. حاول لاحقاً.':'تعذر الحصول على رد من خدمة المساعد. تحقق من إعداد مفتاح API وحالة الحساب.'});}
+  const answer=(data.output||[]).filter(x=>x.type==='message').flatMap(x=>x.content||[]).filter(x=>x.type==='output_text').map(x=>x.text||'').join('\n').trim();
+  if(!answer)return res.status(502).json({error:'لم يصل رد نصي من المساعد. حاول مرة أخرى.'});
+  res.set('Cache-Control','no-store');res.json({answer,model:data.model||process.env.OPENAI_MODEL||'gpt-6.3-astra'});
+ }catch(error){console.error('[ADMIN_AGENT_FAILED] '+String(error.message||'request failed').slice(0,180));res.status(502).json({error:'تعذر الاتصال بالمساعد حالياً. حاول مرة أخرى بعد قليل.'});}
+});
 app.get('/api/admin/orders',adminOnly,async (_req,res)=>{
   try { const {rows}=await pool.query('SELECT * FROM orders ORDER BY created_at DESC LIMIT 500'); res.json(rows); }
   catch (_) { res.status(500).json({error:'تعذر تحميل الطلبات'}); }
