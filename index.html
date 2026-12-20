@@ -161,7 +161,7 @@ img { height: auto; }
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button type="button" class="notify-btn" id="languageToggle" onclick="toggleStoreLanguage()" aria-label="Switch language">English</button><button type="button" id="marketingAssistantBtn" data-open-marketing>🤖 مساعد التسويق</button><button onclick="scrollShop()">المتجر</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button></nav></header>
+<header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button type="button" class="notify-btn" id="languageToggle" onclick="toggleStoreLanguage()" aria-label="Switch language">English</button><button type="button" id="marketingAssistantBtn" data-open-marketing>🤖 مساعد التسويق</button><button type="button" id="jobsNavBtn" onclick="openJobs()">💼 الوظائف</button><button onclick="scrollShop()">المتجر</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button></nav></header>
 
 <section class="market-panel" aria-label="الوقت المحلي وأسعار العملات">
  <div class="market-card">
@@ -555,6 +555,17 @@ async function generateMarketing(event){
   document.getElementById('copyMarketing').onclick=async()=>{try{await navigator.clipboard.writeText(answer);alert('تم نسخ المحتوى.')}catch(_){alert('تعذر النسخ تلقائياً؛ يمكنك تحديد النص ونسخه.')}};
  }catch(error){result.innerHTML='<div class="error">'+esc(error.message)+'</div>'}
  finally{button.disabled=false;button.textContent='✨ أنشئ المحتوى التسويقي'}
+}
+
+
+function openJobs(){
+ const jobsHtml=
+  '<p class="muted" style="line-height:1.9">تابع فرص العمل والتعاون مع Tasahel Pro Max. سيتم الإعلان عن الوظائف الجديدة هنا عند اعتمادها.</p>'+
+  '<div class="card" style="padding:16px;margin:12px 0"><h3 style="margin:0 0 8px">💻 مسؤول خدمة العملاء</h3><p class="muted">النوع: عن بُعد · الدوام: حسب الاتفاق</p><p style="line-height:1.8">متابعة استفسارات العملاء والطلبات والرد باحترافية.</p><span class="badge" style="display:inline-block;background:#edf4ef;color:#123b30;padding:6px 10px;border-radius:20px">استقبال الاهتمام</span></div>'+
+  '<div class="card" style="padding:16px;margin:12px 0"><h3 style="margin:0 0 8px">📣 مسوّق إلكتروني</h3><p class="muted">النوع: عن بُعد · الدوام: مرن</p><p style="line-height:1.8">المساعدة في الترويج للمتجر والتواصل مع البائعين والعملاء.</p><span style="display:inline-block;background:#edf4ef;color:#123b30;padding:6px 10px;border-radius:20px">استقبال الاهتمام</span></div>'+
+  '<div class="notice">هذه فرص تعريفية أولية وليست إعلان توظيف مؤكد أو ضماناً للتعيين. أرسل سيرتك الذاتية واسم الوظيفة التي تهمك إلى بريد الإدارة.</div>'+
+  '<a class="primary" style="display:block;text-align:center;text-decoration:none;padding:13px;border-radius:12px" href="mailto:Tasahelpromax@gmail.com?subject='+encodeURIComponent('طلب التقديم على وظيفة - Tasahel Pro Max')+'&body='+encodeURIComponent('الاسم الكامل:\nالوظيفة المطلوبة:\nرقم التواصل:\nنبذة عن الخبرة:\n\nأرفق السيرة الذاتية بهذا البريد.')+'">إرسال طلب التقديم بالبريد الإلكتروني</a>';
+ openModal('💼 الوظائف وفرص العمل',jobsHtml);
 }
 
 loadStore();updateCount();
