@@ -12,7 +12,8 @@ const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(helmet());
-app.use(express.json({ limit: '2mb', strict: true }));
+// Allow a 50 MiB PDF as base64 JSON (about 67 MiB on the wire), with headroom for metadata.
+app.use(express.json({ limit: '70mb', strict: true }));
 const nodemailer = require('nodemailer');
 const ALERT_EMAIL = process.env.ALERT_EMAIL || 'Tasahelpromax@gmail.com';
 let mailTransport = null;
@@ -315,7 +316,7 @@ app.post('/api/admin/books',adminOnly,bookUploadLimiter,async(req,res)=>{
   const encoded=dataUrl.slice(prefix.length);
   if(!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) return res.status(400).json({error:'صيغة ملف PDF غير صالحة'});
   const buffer=Buffer.from(encoded,'base64');
-  if(!buffer.length||buffer.length>1250000||buffer.subarray(0,5).toString()!=='%PDF-') return res.status(400).json({error:'يجب أن يكون الملف PDF صالحاً وحجمه لا يتجاوز 1.2 ميجابايت'});
+  if(!buffer.length||buffer.length>50*1024*1024||buffer.subarray(0,5).toString()!=='%PDF-') return res.status(400).json({error:'يجب أن يكون الملف PDF صالحاً وحجمه لا يتجاوز 50 ميجابايت'});
   try {
     const {rows}=await pool.query('INSERT INTO library_books(title,description,file_name,file_data,file_size) VALUES($1,$2,$3,$4,$5) RETURNING id,title,description,file_name,file_size,created_at',[title,description,fileName,buffer,buffer.length]);
     void sendPushNotification('books','كتاب جديد في مكتبة Tasahel Pro Max',title,'/#books');
