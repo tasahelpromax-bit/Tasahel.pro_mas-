@@ -795,11 +795,12 @@ app.get('/api/currency-rates', async (_req,res) => {
       const valid=Array.isArray(rows)?rows.some(x=>x&&typeof x==='object'&&(x.code||x.currency||x.currency_code)):!!(rows&&typeof rows==='object'&&Object.keys(rows).length);
       if(!valid) throw new Error('Unexpected currency data format');
     } catch(primaryError) {
-      const [parallel,banks]=await Promise.all([
+      const csvResults=await Promise.allSettled([
         fetchRateSudanCsv('https://ratesudan.com/data/parallel.csv','parallel'),
         fetchRateSudanCsv('https://ratesudan.com/data/banks.csv','bank')
       ]);
-      const rates=[...parallel,...banks];
+      // Keep whichever market feed is available; one failed CSV must not hide the other.
+      const rates=csvResults.flatMap(result=>result.status==='fulfilled'?result.value:[]);
       if(!rates.length) throw primaryError;
       const dates=rates.map(r=>r.date).filter(Boolean).sort();
       data={rates,source:'Rate Sudan',source_updated_at:dates.at(-1)||null,warning:'تم تحميل أحدث بيانات CSV المفتوحة من Rate Sudan.'};
