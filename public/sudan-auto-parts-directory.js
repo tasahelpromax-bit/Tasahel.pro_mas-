@@ -1,0 +1,45 @@
+(()=>{'use strict';
+const entries=[
+{name:'مجموعة جياد للصناعات الهندسية – جياد للسيارات',type:'مصنع وتجميع سيارات',city:'الخرطوم – طريق الخرطوم/مدني، جنوب الخرطوم؛ ولها حضور معلن ببورتسودان',brands:'تجميع وتصنيع مركبات، خطوط بناء الجسم والطلاء والتجميع النهائي، ومصنع فلاتر سيارات',status:'مصنع سوداني موثق بموقع الشركة؛ تحقق هاتفياً من التشغيل والمخزون ومواعيد الزيارة قبل الذهاب.',url:'https://giadmotor.com/ar/'},
+{name:'DAL Motors / Autostar',type:'وكيل وموزع معتمد وقطع غيار',city:'الخرطوم، أم درمان، بحري، مدني، الأبيض، كوستي، القضارف، بورتسودان (حسب شبكة الشركة المنشورة)',brands:'Mitsubishi، Mercedes-Benz، Kia، Fuso، FAW؛ وقطع وخدمات Autostar، Bosch Diesel Center، MANN Filter، Bridgestone، بطاريات PLAT وزيوت ENOC',status:'تعلن الشركة عن وكالات حصرية/توزيع معتمد ومراكز قطع غيار وصيانة. اتصل لتأكيد الفرع وتوفر القطعة.',url:'https://www.dalgroup.com/automotive/',phone:'+249183216111'},
+{name:'CTC Automotive',type:'وكيل ومركز خدمة وقطع غيار',city:'مجمع CTC – الخرطوم بحري',brands:'TATA وIVECO؛ قطع غيار أصلية وخدمات ما بعد البيع للمركبات التجارية',status:'الموقع الرسمي يذكر اتفاقيات التوزيع الحصري ومركز خدمة وقطع غيار أصلية.',url:'https://ctcgroupltd.com/our-businesses/automotive'},
+{name:'شركة الصفوة للسيارات',type:'وكيل ومركز قطع غيار وصيانة',city:'الخرطوم – الموقع الرئيسي للشركة؛ تحقق من العنوان الحالي قبل الزيارة',brands:'Volkswagen وFAW عبر شركات المجموعة؛ قطع غيار وخدمات ما بعد البيع',status:'الموقع الرسمي يذكر أنها الوكيل الوحيد لسيارات Volkswagen وقطع غيارها منذ 1997.',url:'https://www.elsafwa.com/'},
+{name:'MIG Auto',type:'وكيل ومركز خدمة وقطع غيار',city:'الخرطوم: البلدية، المشتل، أم درمان، بحري، الأزهري؛ وبورتسودان (وفق موقع الشركة)',brands:'Renault وŠkoda؛ صيانة وقطع غيار أصلية',status:'الموقع الرسمي يصف الشركة بالممثل الحصري للعلامتين في السودان.',url:'https://miggroup.net/auto-2-3/'},
+{name:'Elbarbary Engineering',type:'وكيل ومركز قطع غيار وصيانة',city:'الخرطوم',brands:'Hyundai؛ ورش وقطع غيار ومبيعات',status:'وردت صفة الوكيل المعتمد في مصادر تعريفية؛ يلزم تأكيد التفويض الحالي مباشرة من Hyundai والشركة.',url:'https://www.hyundai.com/'},
+{name:'Blue Nile Auto Parts – شركة النيل الأزرق لقطع غيار السيارات',type:'مورد وموزع إطارات',city:'الخرطوم شرق – شارع سيد عبد الرحمن، مبنى قنصلية ماليزيا (العنوان المنشور على موقع الشركة)',brands:'إطارات سيارات ركاب، شاحنات خفيفة وثقيلة، معدات ثقيلة وإطارات زراعية',status:'موقع الشركة يعرّفها مستورداً وموزعاً للإطارات. تحقق من توفر المقاس والماركة والضمان.',url:'https://bluenileautoparts.com/','phone:'+249123777333'},
+{name:'Capital Motors',type:'مورد قطع غيار وخدمات ما بعد البيع',city:'الخرطوم – كيلو 9، تقاطع شارع مدني مع شارع الستين (العنوان المنشور)',brands:'قطع Hyundai وFoton وSinomach؛ زيوت وشحوم وخدمات صيانة',status:'الموقع الرسمي يعلن عن قطع غيار أصلية وضمان وشبكة خدمة؛ تحقق من اعتماد كل علامة على حدة.',url:'https://capital-motors.com/','phone:'+249155333999'},
+{name:'Mondial Motors',type:'وكيل ومورد مركبات ومعدات وقطع غيار',city:'الخرطوم وبورتسودان (ورش ومعرض بحسب الموقع)',brands:'SINOTRUK، ZOOMLION، ZENITH، LOVOL، WEICHAI، HONGDA؛ معدات وقطع غيار',status:'الموقع الرسمي يعلن صفة الوكيل المعتمد لهذه العلامات ودعم الضمان الفني.',url:'https://mondial.sd/','phone:'+249901230224'},
+{name:'SWABG Multi-Activity Company',type:'وكيل وموزع مركبات',city:'الخرطوم',brands:'BAIC وYutong؛ وتذكر الشركة التوزيع وقطع الغيار الأصلية',status:'الشركة تعلن صفة الوكيل المعتمد؛ تحقق من التفويض الحالي وخدمة ما بعد البيع.',url:'https://swabg.com/about/'},
+{name:'مجموعة النفيدي – قطاع السيارات',type:'موزع وخدمات سيارات ومصنع إطارات',city:'السودان – تواصل عبر الموقع لتحديد الفرع العامل',brands:'BMW، Land Rover، Nissan، JAC للمركبات الثقيلة، Bajaj، Scania؛ مصنع NTRRF لإعادة تأهيل/تجديد الإطارات',status:'موقع المجموعة يذكر نشاط السيارات ومصنع NTRRF؛ حالة تشغيل المصنع والمنتجات المتاحة تحتاج تأكيداً مباشراً.',url:'https://elnefeidi.com/divisions'}
+];
+const root=document.createElement('section');root.id='autoPartsDirectory';root.innerHTML=`
+<style>
+#autoPartsDirectory{max-width:1180px;margin:26px auto;padding:0 17px;color:#182820;font-family:Tahoma,Arial,sans-serif}
+.ap-wrap{background:#fff;border:1px solid #e4ebe5;border-radius:18px;padding:20px;box-shadow:0 4px 16px #173c2510}
+.ap-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ap-head h2{margin:6px 0;color:#123b30;font-size:24px}.ap-head p{margin:0;color:#718078;line-height:1.8;font-size:13px}
+.ap-controls{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin:18px 0}
+.ap-controls input,.ap-controls select{width:100%;min-height:46px;border:1px solid #e4ebe5;border-radius:11px;padding:12px;font:inherit;background:white}
+.ap-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ap-card{border:1px solid #e4ebe5;border-radius:14px;padding:15px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ap-card h3{font-size:16px;line-height:1.6;margin:0;color:#123b30}.ap-type{font-size:11px;font-weight:bold;color:#805e1e;background:#fff5dc;padding:5px 9px;border-radius:20px;align-self:flex-start}
+.ap-card p{font-size:12px;line-height:1.8;margin:0;color:#53645a}.ap-card .ap-status{background:#f4f7f4;padding:9px;border-radius:9px}
+.ap-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:5px}.ap-links a{color:#176348;font-weight:bold;font-size:12px;text-decoration:none;border:1px solid #dce8df;border-radius:9px;padding:9px}
+.ap-note{background:#fff7e6;border:1px solid #ecd9a9;border-radius:11px;padding:12px;font-size:12px;line-height:1.9;color:#614b1c;margin:14px 0}
+.ap-count{background:#edf4ef;color:#123b30;border-radius:12px;padding:10px 15px;font-weight:bold}
+@media(max-width:800px){.ap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#autoPartsDirectory{padding:0 12px}.ap-wrap{padding:14px}.ap-controls{grid-template-columns:1fr}.ap-grid{grid-template-columns:1fr}.ap-head h2{font-size:21px}}
+</style>
+<div class="ap-wrap">
+<div class="ap-head"><div><div style="color:#9a7022;font-size:12px;font-weight:800">دليل الأعمال وقطاع المركبات</div><h2>🚘 مورّدو ووكلاء قطع غيار السيارات ومصانع السودان</h2><p>جهات وشركات لديها مواقع أو بيانات منشورة يمكن الرجوع إليها، مع فصل الوكلاء عن الموردين والمصانع.</p></div><div class="ap-count" id="apCount">0 جهة</div></div>
+<div class="ap-controls"><input id="apSearch" type="search" placeholder="ابحث باسم الشركة أو العلامة أو المدينة..." aria-label="البحث في دليل السيارات"><select id="apFilter" aria-label="تصنيف الجهات"><option value="">كل التصنيفات</option><option>مصنع وتجميع سيارات</option><option>وكيل وموزع معتمد وقطع غيار</option><option>وكيل ومركز خدمة وقطع غيار</option><option>وكيل ومركز خدمة وقطع غيار وصيانة</option><option>مورد وموزع إطارات</option><option>مورد قطع غيار وخدمات ما بعد البيع</option><option>وكيل ومورد مركبات ومعدات وقطع غيار</option><option>وكيل وموزع مركبات</option><option>موزع وخدمات سيارات ومصنع إطارات</option></select></div>
+<div class="ap-grid" id="apResults"></div>
+<div class="ap-note">تنبيه مهم: إدراج الشركة لا يضمن توافر القطع أو استمرار العمل في الفرع أو سلامة الوصول إليه. صفة «وكيل معتمد» مبنية على ما تنشره الشركة أو العلامة في موقعها، ويجب تأكيد التفويض الساري من الشركة المصنّعة قبل الشراء. اطلب فاتورة وضماناً ورقم القطعة (OEM) وتحقق من مطابقة القطعة لرقم الهيكل VIN.</div>
+<div style="font-size:11px;color:#718078;line-height:1.8">مصادر الدليل: المواقع الرسمية للشركات والعلامات المدرجة. آخر إعداد للدليل: 26 ديسمبر 2026. قد تتغير الفروع وأرقام الاتصال والتشغيل.</div>
+</div>`;
+const results=root.querySelector('#apResults'),search=root.querySelector('#apSearch'),filter=root.querySelector('#apFilter'),count=root.querySelector('#apCount');
+function render(){const q=search.value.trim().toLowerCase(),f=filter.value;const list=entries.filter(x=>(!f||x.type===f)&&(!q||[x.name,x.type,x.city,x.brands,x.status].join(' ').toLowerCase().includes(q)));count.textContent=list.length+' جهة';results.innerHTML=list.length?list.map(x=>'<article class="ap-card"><span class="ap-type">'+x.type+'</span><h3>'+x.name+'</h3><p>📍 '+x.city+'</p><p>🔧 '+x.brands+'</p><p class="ap-status">'+x.status+'</p><div class="ap-links"><a href="'+x.url+'" target="_blank" rel="noopener">الموقع / المصدر ↗</a>'+(x.phone?'<a href="tel:'+x.phone.replace(/[^+0-9]/g,'')+'">اتصال '+x.phone+'</a>':'')+'</div></article>').join(''):'<div style="grid-column:1/-1;text-align:center;padding:25px;color:#718078">لا توجد نتائج مطابقة. جرّب كلمة بحث أخرى.</div>'}
+search.addEventListener('input',render);filter.addEventListener('change',render);
+const nav=document.querySelector('header.top nav');if(nav&&!document.getElementById('autoPartsNav')){const b=document.createElement('button');b.id='autoPartsNav';b.type='button';b.textContent='🚘 قطع الغيار والمصانع';b.addEventListener('click',()=>root.scrollIntoView({behavior:'smooth'}));nav.appendChild(b)}
+const footer=document.querySelector('.footer');if(footer)footer.parentNode.insertBefore(root,footer);else document.body.appendChild(root);render();
+})();
