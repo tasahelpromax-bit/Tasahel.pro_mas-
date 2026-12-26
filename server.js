@@ -277,6 +277,43 @@ async function initDb() {
   )`);
   await pool.query('CREATE INDEX IF NOT EXISTS supplier_inquiries_status_created_idx ON supplier_inquiries(status,created_at DESC)');
 
+  await pool.query(`
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS stock_qty NUMERIC(14,3) NOT NULL DEFAULT 0;
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS reorder_level NUMERIC(14,3) NOT NULL DEFAULT 0;
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS cost_sdg NUMERIC(14,2) NOT NULL DEFAULT 0;
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS cost_usd NUMERIC(14,2) NOT NULL DEFAULT 0;
+    CREATE TABLE IF NOT EXISTS suppliers (
+      id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL, sector TEXT NOT NULL DEFAULT 'أخرى',
+      contact_name TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '',
+      whatsapp TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '',
+      state TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '', active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS suppliers_active_name_idx ON suppliers(active,name);
+    CREATE TABLE IF NOT EXISTS purchase_orders (
+      id BIGSERIAL PRIMARY KEY, supplier_id BIGINT REFERENCES suppliers(id) ON DELETE SET NULL,
+      status TEXT NOT NULL DEFAULT 'ordered' CHECK(status IN ('ordered','received','cancelled')),
+      currency TEXT NOT NULL DEFAULT 'SDG' CHECK(currency IN ('SDG','USD')),
+      notes TEXT NOT NULL DEFAULT '', total NUMERIC(14,2) NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), received_at TIMESTAMPTZ
+    );
+    CREATE TABLE IF NOT EXISTS purchase_order_items (
+      id BIGSERIAL PRIMARY KEY, purchase_order_id BIGINT NOT NULL REFERENCES purchase_orders(id) ON DELETE CASCADE,
+      product_id BIGINT NOT NULL REFERENCES products(id), quantity NUMERIC(14,3) NOT NULL CHECK(quantity > 0),
+      unit_cost NUMERIC(14,2) NOT NULL CHECK(unit_cost >= 0), line_total NUMERIC(14,2) NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS purchase_order_items_order_idx ON purchase_order_items(purchase_order_id);
+    CREATE TABLE IF NOT EXISTS stock_movements (
+      id BIGSERIAL PRIMARY KEY, product_id BIGINT NOT NULL REFERENCES products(id),
+      movement_type TEXT NOT NULL CHECK(movement_type IN ('opening','purchase','adjustment_in','adjustment_out','sale','return')),
+      quantity_delta NUMERIC(14,3) NOT NULL, reference TEXT NOT NULL DEFAULT '',
+      note TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS stock_movements_product_created_idx ON stock_movements(product_id,created_at DESC);
+  `);
+
+
 
   // Log non-secret database identity after schema initialization to diagnose
   // mismatches between the Render database inspected manually and runtime.
@@ -795,6 +832,109 @@ app.patch('/api/admin/supplier-inquiries/:id',adminOnly,async(req,res)=>{
   if(!Number.isSafeInteger(id)||id<1||!['new','contacted','closed'].includes(status))return res.status(400).json({error:'بيانات تحديث طلب التوريد غير صالحة.'});
   try{const {rows}=await pool.query('UPDATE supplier_inquiries SET status=$2,updated_at=NOW() WHERE id=$1 RETURNING id,status,updated_at',[id,status]);if(!rows.length)return res.status(404).json({error:'طلب التوريد غير موجود.'});res.json(rows[0]);}
   catch(_){res.status(500).json({error:'تعذر تحديث حالة طلب التوريد.'});}
+});
+
+
+app.get('/api/admin/inventory',adminOnly,async(_req,res)=>{
+  try{
+    const {rows}=await pool.query(`SELECT p.id,p.name,p.category,p.price_sdg,p.price_usd,p.stock_qty,p.reorder_level,p.cost_sdg,p.cost_usd,
+      CASE WHEN p.stock_qty<=p.reorder_level THEN TRUE ELSE FALSE END AS low_stock
+      FROM products p WHERE p.active=TRUE ORDER BY low_stock DESC,p.name`);
+    const summary=await pool.query(`SELECT COUNT(*)::int AS products_count,
+      COUNT(*) FILTER(WHERE active=TRUE AND stock_qty<=reorder_level)::int AS low_stock_count,
+      COALESCE(SUM(stock_qty*cost_sdg),0)::numeric AS stock_value_sdg,
+      COALESCE(SUM(stock_qty*cost_usd),0)::numeric AS stock_value_usd
+      FROM products WHERE active=TRUE`);
+    res.set('Cache-Control','no-store');res.json({items:rows,summary:summary.rows[0]});
+  }catch(_){res.status(500).json({error:'تعذر تحميل بيانات المخزون'});}
+});
+app.patch('/api/admin/inventory/:id',adminOnly,async(req,res)=>{
+  const id=Number(req.params.id),qty=Number(req.body?.stock_qty),level=Number(req.body?.reorder_level),
+    costSdg=Number(req.body?.cost_sdg),costUsd=Number(req.body?.cost_usd),note=cleanText(req.body?.note,300);
+  if(!Number.isSafeInteger(id)||id<1||![qty,level,costSdg,costUsd].every(Number.isFinite)||qty<0||level<0||costSdg<0||costUsd<0)
+    return res.status(400).json({error:'تحقق من الكمية وحد التنبيه وتكلفة الشراء.'});
+  const client=await pool.connect();
+  try{
+    await client.query('BEGIN');
+    const old=await client.query('SELECT stock_qty FROM products WHERE id=$1 AND active=TRUE FOR UPDATE',[id]);
+    if(!old.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'المنتج غير موجود'});}
+    const delta=qty-Number(old.rows[0].stock_qty);
+    const {rows}=await client.query('UPDATE products SET stock_qty=$1,reorder_level=$2,cost_sdg=$3,cost_usd=$4 WHERE id=$5 RETURNING id,name,stock_qty,reorder_level,cost_sdg,cost_usd',[qty,level,costSdg,costUsd,id]);
+    if(delta!==0)await client.query('INSERT INTO stock_movements(product_id,movement_type,quantity_delta,reference,note) VALUES($1,$2,$3,$4,$5)',[id,delta>0?'adjustment_in':'adjustment_out',''+delta,'تسوية يدوية',note]);
+    await client.query('COMMIT');res.json(rows[0]);
+  }catch(_){await client.query('ROLLBACK');res.status(500).json({error:'تعذر تحديث المخزون'});}
+  finally{client.release();}
+});
+app.get('/api/admin/suppliers',adminOnly,async(_req,res)=>{
+  try{const {rows}=await pool.query('SELECT * FROM suppliers ORDER BY active DESC,name LIMIT 1000');res.set('Cache-Control','no-store');res.json(rows);}
+  catch(_){res.status(500).json({error:'تعذر تحميل الموردين'});}
+});
+app.post('/api/admin/suppliers',adminOnly,async(req,res)=>{
+  const b=req.body||{},name=cleanText(b.name,160),sector=cleanText(b.sector,100)||'أخرى';
+  const phone=cleanText(b.phone,40),email=cleanText(b.email,180);
+  if(name.length<2)return res.status(400).json({error:'أدخل اسم المورد.'});
+  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:'البريد الإلكتروني غير صالح.'});
+  try{const {rows}=await pool.query('INSERT INTO suppliers(name,sector,contact_name,phone,whatsapp,email,state,address,notes) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',[name,sector,cleanText(b.contact_name,120),phone,cleanText(b.whatsapp,40),email,cleanText(b.state,80),cleanText(b.address,300),cleanText(b.notes,1000)]);res.status(201).json(rows[0]);}
+  catch(_){res.status(500).json({error:'تعذر حفظ المورد'});}
+});
+app.patch('/api/admin/suppliers/:id',adminOnly,async(req,res)=>{
+  const id=Number(req.params.id),active=req.body?.active;
+  if(!Number.isSafeInteger(id)||id<1||typeof active!=='boolean')return res.status(400).json({error:'بيانات المورد غير صالحة.'});
+  try{const {rows}=await pool.query('UPDATE suppliers SET active=$2,updated_at=NOW() WHERE id=$1 RETURNING id,active',[id,active]);if(!rows.length)return res.status(404).json({error:'المورد غير موجود'});res.json(rows[0]);}
+  catch(_){res.status(500).json({error:'تعذر تحديث المورد'});}
+});
+app.get('/api/admin/purchases',adminOnly,async(_req,res)=>{
+  try{const {rows}=await pool.query(`SELECT po.id,po.status,po.currency,po.total,po.notes,po.created_at,po.received_at,s.name AS supplier_name,
+    COUNT(i.id)::int AS items_count FROM purchase_orders po LEFT JOIN suppliers s ON s.id=po.supplier_id
+    LEFT JOIN purchase_order_items i ON i.purchase_order_id=po.id GROUP BY po.id,s.name ORDER BY po.created_at DESC LIMIT 300`);
+    res.set('Cache-Control','no-store');res.json(rows);}
+  catch(_){res.status(500).json({error:'تعذر تحميل أوامر الشراء'});}
+});
+app.post('/api/admin/purchases',adminOnly,async(req,res)=>{
+  const b=req.body||{},supplierId=b.supplier_id?Number(b.supplier_id):null,currency=b.currency==='USD'?'USD':'SDG',
+    items=Array.isArray(b.items)?b.items:[],notes=cleanText(b.notes,1000);
+  if(supplierId!==null&&(!Number.isSafeInteger(supplierId)||supplierId<1))return res.status(400).json({error:'المورد المحدد غير صالح.'});
+  if(!items.length||items.length>100)return res.status(400).json({error:'أضف صنفاً واحداً على الأقل.'});
+  const normalized=[];
+  for(const item of items){const productId=Number(item.product_id),quantity=Number(item.quantity),unitCost=Number(item.unit_cost);
+    if(!Number.isSafeInteger(productId)||productId<1||!Number.isFinite(quantity)||quantity<=0||quantity>100000000||!Number.isFinite(unitCost)||unitCost<0)
+      return res.status(400).json({error:'راجع المنتجات والكميات وتكاليف الشراء.'});
+    normalized.push({productId,quantity,unitCost});
+  }
+  const client=await pool.connect();
+  try{
+    await client.query('BEGIN');
+    if(supplierId!==null){const s=await client.query('SELECT id FROM suppliers WHERE id=$1 AND active=TRUE',[supplierId]);if(!s.rowCount)throw new Error('المورد غير موجود أو غير نشط.');}
+    let total=0;const checked=[];
+    for(const item of normalized){const p=await client.query('SELECT id FROM products WHERE id=$1 AND active=TRUE',[item.productId]);if(!p.rowCount)throw new Error('أحد المنتجات غير موجود.');const line=Number((item.quantity*item.unitCost).toFixed(2));total+=line;checked.push({...item,line});}
+    const po=await client.query('INSERT INTO purchase_orders(supplier_id,currency,notes,total) VALUES($1,$2,$3,$4) RETURNING id,status,currency,total,created_at',[supplierId,currency,notes,total]);
+    for(const item of checked)await client.query('INSERT INTO purchase_order_items(purchase_order_id,product_id,quantity,unit_cost,line_total) VALUES($1,$2,$3,$4,$5)',[po.rows[0].id,item.productId,item.quantity,item.unitCost,item.line]);
+    await client.query('COMMIT');res.status(201).json({...po.rows[0],message:'تم إنشاء أمر الشراء. لم تتم إضافة الكميات للمخزون بعد؛ سجّل الاستلام عند وصول البضاعة.'});
+  }catch(e){await client.query('ROLLBACK');res.status(400).json({error:e.message==='المورد غير موجود أو غير نشط.'||e.message==='أحد المنتجات غير موجود.'?e.message:'تعذر إنشاء أمر الشراء.'});}
+  finally{client.release();}
+});
+app.post('/api/admin/purchases/:id/receive',adminOnly,async(req,res)=>{
+  const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'رقم أمر الشراء غير صالح.'});
+  const client=await pool.connect();
+  try{
+    await client.query('BEGIN');
+    const po=await client.query("SELECT id,status FROM purchase_orders WHERE id=$1 FOR UPDATE",[id]);
+    if(!po.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'أمر الشراء غير موجود.'});}
+    if(po.rows[0].status!=='ordered'){await client.query('ROLLBACK');return res.status(409).json({error:'لا يمكن استلام هذا الأمر؛ ربما استُلم أو أُلغي سابقاً.'});}
+    const items=await client.query('SELECT product_id,quantity,unit_cost FROM purchase_order_items WHERE purchase_order_id=$1',[id]);
+    for(const item of items.rows){
+      await client.query('UPDATE products SET stock_qty=stock_qty+$1, cost_sdg=CASE WHEN $2=\'SDG\' THEN $3 ELSE cost_sdg END, cost_usd=CASE WHEN $2=\'USD\' THEN $3 ELSE cost_usd END WHERE id=$4',[item.quantity,(await client.query('SELECT currency FROM purchase_orders WHERE id=$1',[id])).rows[0].currency,item.unit_cost,item.product_id]);
+      await client.query("INSERT INTO stock_movements(product_id,movement_type,quantity_delta,reference,note) VALUES($1,'purchase',$2,$3,$4)",[item.product_id,item.quantity,'PO-'+id,'استلام أمر شراء']);
+    }
+    await client.query("UPDATE purchase_orders SET status='received',received_at=NOW() WHERE id=$1",[id]);
+    await client.query('COMMIT');res.json({ok:true,message:'تم استلام أمر الشراء وتحديث أرصدة المخزون.'});
+  }catch(_){await client.query('ROLLBACK');res.status(500).json({error:'تعذر تسجيل استلام أمر الشراء.'});}
+  finally{client.release();}
+});
+app.get('/api/admin/stock-movements',adminOnly,async(_req,res)=>{
+  try{const {rows}=await pool.query(`SELECT m.id,m.movement_type,m.quantity_delta,m.reference,m.note,m.created_at,p.name AS product_name
+    FROM stock_movements m JOIN products p ON p.id=m.product_id ORDER BY m.created_at DESC LIMIT 500`);res.set('Cache-Control','no-store');res.json(rows);}
+  catch(_){res.status(500).json({error:'تعذر تحميل سجل حركة المخزون'});}
 });
 
 app.get('/api/settings',async(_req,res)=>{
