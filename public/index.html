@@ -539,7 +539,71 @@ function copyAffiliateLink(code){
  }catch(_){}
 })();
 async function adminLogin(){const password=prompt('أدخل كلمة مرور الإدارة');if(password===null)return;try{const d=await request('/admin/login',{method:'POST',body:JSON.stringify({password})});adminToken=d.token;adminPanel()}catch(e){alert(e.message)}}
-async function adminPanel(){try{const [orders,allProducts]=await Promise.all([request('/admin/orders'),request('/products')]);openModal('لوحة إدارة المتجر','<div class="stats"><div><strong>'+allProducts.length+'</strong><span class="muted">المنتجات</span></div><div><strong>'+orders.length+'</strong><span class="muted">الطلبات</span></div><div><strong>'+orders.filter(o=>o.status==='جديد').length+'</strong><span class="muted">طلبات جديدة</span></div></div><div class="tabs"><button class="primary" onclick="productForm()">إضافة منتج</button><button class="soft" onclick="adminProducts()">المنتجات</button><button class="soft" onclick="adminOrders()">الطلبات</button><button class="soft" onclick="adminCustomers()">العملاء</button><button class="soft" onclick="adminSellers()">البائعون والإعلانات</button><button class="soft" onclick="adminSupplierInquiries()">📦 طلبات التوريد</button><button class="soft" onclick="adminAffiliates()">🤝 التسويق بالعمولة</button><button class="soft" onclick="adminOrderRiskAlerts()">🛡️ تنبيهات الطلبات</button><button class="soft" onclick="adminReviews()">⭐ تقييمات العملاء</button><button class="soft" onclick="adminBooks()">📚 مكتبة الكتب</button><button class="soft" onclick="adminJobs()">💼 إدارة الوظائف</button><button class="soft" onclick="adminNotifications()">🔔 الإشعارات</button><button class="soft" onclick="adminAgentPanel()">🤖 وكيل الإدارة</button><button class="soft" onclick="settingsForm()">الإعدادات</button><button class="soft" onclick="adminReports()">التقارير</button></div><div id="adminContent"></div>')}catch(e){adminToken='';alert(e.message)}}
+async function adminPanel(){try{const [orders,allProducts]=await Promise.all([request('/admin/orders'),request('/products')]);openModal('لوحة إدارة المتجر','<div class="stats"><div><strong>'+allProducts.length+'</strong><span class="muted">المنتجات</span></div><div><strong>'+orders.length+'</strong><span class="muted">الطلبات</span></div><div><strong>'+orders.filter(o=>o.status==='جديد').length+'</strong><span class="muted">طلبات جديدة</span></div></div><div class="tabs"><button class="primary" onclick="productForm()">إضافة منتج</button><button class="soft" onclick="adminProducts()">المنتجات</button><button class="soft" onclick="adminOrders()">الطلبات</button><button class="soft" onclick="adminCustomers()">العملاء</button><button class="soft" onclick="adminSellers()">البائعون والإعلانات</button><button class="soft" onclick="adminSupplierInquiries()">📦 طلبات التوريد</button><button class="soft" onclick="adminInventory()">📦 المخزون</button><button class="soft" onclick="adminSuppliers()">🏢 الموردون</button><button class="soft" onclick="adminPurchases()">🧾 المشتريات</button><button class="soft" onclick="adminAffiliates()">🤝 التسويق بالعمولة</button><button class="soft" onclick="adminOrderRiskAlerts()">🛡️ تنبيهات الطلبات</button><button class="soft" onclick="adminReviews()">⭐ تقييمات العملاء</button><button class="soft" onclick="adminBooks()">📚 مكتبة الكتب</button><button class="soft" onclick="adminJobs()">💼 إدارة الوظائف</button><button class="soft" onclick="adminNotifications()">🔔 الإشعارات</button><button class="soft" onclick="adminAgentPanel()">🤖 وكيل الإدارة</button><button class="soft" onclick="settingsForm()">الإعدادات</button><button class="soft" onclick="adminReports()">التقارير</button></div><div id="adminContent"></div>')}catch(e){adminToken='';alert(e.message)}}
+
+async function adminInventory(){
+ try{
+  const data=await request('/admin/inventory');
+  const s=data.summary||{};
+  $('adminContent').innerHTML='<h3>إدارة المخزون</h3><div class="stats"><div><strong>'+fmtReport(s.products_count)+'</strong><span class="muted">منتجات نشطة</span></div><div><strong>'+fmtReport(s.low_stock_count)+'</strong><span class="muted">أصناف منخفضة</span></div><div><strong>'+fmtReport(s.stock_value_sdg)+'</strong><span class="muted">قيمة تقديرية بالجنيه</span></div></div><div class="notice">القيمة التقديرية = الكمية × تكلفة الشراء المسجلة. المنتجات القديمة تبدأ برصيد صفر إلى أن تدخل كمياتها الفعلية؛ لم يتم افتراض أرصدة.</div><div style="overflow:auto"><table style="width:100%;border-collapse:collapse;text-align:right"><thead><tr><th>المنتج</th><th>المتوفر</th><th>حد التنبيه</th><th>تكلفة SDG</th><th>تكلفة USD</th><th>تحديث</th></tr></thead><tbody>'+data.items.map(p=>'<tr><td>'+esc(p.name)+(p.low_stock?' <b style="color:#a33">منخفض</b>':'')+'</td><td>'+fmtReport(p.stock_qty)+'</td><td>'+fmtReport(p.reorder_level)+'</td><td>'+fmtReport(p.cost_sdg)+'</td><td>'+fmtReport(p.cost_usd)+'</td><td><button class="soft" onclick="editStock('+Number(p.id)+')">تعديل</button></td></tr>').join('')+'</tbody></table></div><div class="tabs"><button class="soft" onclick="adminStockMovements()">سجل حركة المخزون</button><button class="soft" onclick="adminPurchases()">أوامر الشراء</button></div>';
+  window.adminInventoryRows=data.items;
+ }catch(e){$('adminContent').innerHTML='<div class="error">'+esc(e.message)+'</div>'}
+}
+function editStock(id){
+ const p=(window.adminInventoryRows||[]).find(x=>Number(x.id)===id);if(!p)return;
+ $('adminContent').innerHTML='<h3>تحديث مخزون: '+esc(p.name)+'</h3><form class="form" onsubmit="saveStock(event,'+id+')"><label>الكمية الحالية<input class="field" name="stock_qty" type="number" min="0" step=".001" required value="'+Number(p.stock_qty)+'"></label><label>حد التنبيه<input class="field" name="reorder_level" type="number" min="0" step=".001" required value="'+Number(p.reorder_level)+'"></label><label>تكلفة الوحدة بالجنيه السوداني<input class="field" name="cost_sdg" type="number" min="0" step=".01" required value="'+Number(p.cost_sdg)+'"></label><label>تكلفة الوحدة بالدولار<input class="field" name="cost_usd" type="number" min="0" step=".01" required value="'+Number(p.cost_usd)+'"></label><label class="full">سبب التسوية / ملاحظة<input class="field" name="note" maxlength="300"></label><button class="primary full">حفظ تحديث المخزون</button></form><button class="soft" onclick="adminInventory()">رجوع</button>';
+}
+async function saveStock(event,id){
+ event.preventDefault();const f=Object.fromEntries(new FormData(event.target).entries());
+ try{await request('/admin/inventory/'+id,{method:'PATCH',body:JSON.stringify({stock_qty:Number(f.stock_qty),reorder_level:Number(f.reorder_level),cost_sdg:Number(f.cost_sdg),cost_usd:Number(f.cost_usd),note:f.note})});adminInventory();}
+ catch(e){alert(e.message)}
+}
+async function adminSuppliers(){
+ try{
+  const rows=await request('/admin/suppliers');
+  $('adminContent').innerHTML='<div class="section-head"><h3>دليل الموردين ('+rows.length+')</h3><button class="primary" onclick="supplierForm()">+ إضافة مورد</button></div><div class="notice">أضف المورد بعد التحقق من بياناته. وجود سجل هنا لا يعني اعتماد الوكالة أو التحقق القانوني تلقائياً.</div>'+rows.map(s=>'<div class="row"><span><b>'+esc(s.name)+'</b><br><small class="muted">'+esc(s.sector)+' • '+esc(s.state||'')+' • '+esc(s.phone||'لا يوجد هاتف')+'</small></span><button class="soft" onclick="toggleSupplier('+Number(s.id)+','+(!s.active)+')">'+(s.active?'إيقاف':'تفعيل')+'</button></div>').join('')||'<p class="muted">لا يوجد موردون مسجلون.</p>';
+ }catch(e){$('adminContent').innerHTML='<div class="error">'+esc(e.message)+'</div>'}
+}
+function supplierForm(){
+ $('adminContent').innerHTML='<h3>إضافة مورد</h3><form class="form" onsubmit="saveSupplier(event)"><label>اسم المورد<input class="field" name="name" required maxlength="160"></label><label>القطاع<input class="field" name="sector" maxlength="100" placeholder="أدوية، أغذية، إلكترونيات..."></label><label>اسم مسؤول التواصل<input class="field" name="contact_name" maxlength="120"></label><label>الهاتف<input class="field" name="phone" maxlength="40"></label><label>واتساب<input class="field" name="whatsapp" maxlength="40"></label><label>البريد الإلكتروني<input class="field" name="email" type="email" maxlength="180"></label><label>الولاية / المدينة<input class="field" name="state" maxlength="80"></label><label>العنوان<input class="field" name="address" maxlength="300"></label><label class="full">ملاحظات / رابط مصدر التحقق<textarea class="field" name="notes" maxlength="1000"></textarea></label><button class="primary full">حفظ المورد</button></form><button class="soft" onclick="adminSuppliers()">رجوع</button>';
+}
+async function saveSupplier(event){
+ event.preventDefault();const data=Object.fromEntries(new FormData(event.target).entries());
+ try{await request('/admin/suppliers',{method:'POST',body:JSON.stringify(data)});adminSuppliers();}
+ catch(e){alert(e.message)}
+}
+async function toggleSupplier(id,active){
+ try{await request('/admin/suppliers/'+id,{method:'PATCH',body:JSON.stringify({active})});adminSuppliers();}
+ catch(e){alert(e.message)}
+}
+async function adminPurchases(){
+ try{
+  const [orders,suppliers,items]=await Promise.all([request('/admin/purchases'),request('/admin/suppliers'),request('/products')]);
+  window.purchaseProducts=items;window.purchaseSuppliers=suppliers;
+  $('adminContent').innerHTML='<div class="section-head"><h3>أوامر الشراء ('+orders.length+')</h3><button class="primary" onclick="purchaseForm()">+ أمر شراء جديد</button></div>'+orders.map(o=>'<div class="row"><span><b>أمر شراء #'+Number(o.id)+'</b><br><small class="muted">'+esc(o.supplier_name||'مورد غير محدد')+' • '+fmtReport(o.total)+' '+esc(o.currency)+' • '+esc(o.status)+'</small></span>'+(o.status==='ordered'?'<button class="soft" onclick="receivePurchase('+Number(o.id)+')">تأكيد الاستلام</button>':'<span class="muted">مكتمل</span>')+'</div>').join('')||'<p class="muted">لا توجد أوامر شراء.</p>';
+ }catch(e){$('adminContent').innerHTML='<div class="error">'+esc(e.message)+'</div>'}
+}
+function purchaseForm(){
+ const ps=window.purchaseProducts||[],ss=(window.purchaseSuppliers||[]).filter(s=>s.active);
+ if(!ps.length){$('adminContent').innerHTML='<p class="notice">أضف منتجات أولاً قبل إنشاء أمر الشراء.</p>';return}
+ $('adminContent').innerHTML='<h3>إنشاء أمر شراء</h3><form class="form" onsubmit="savePurchase(event)"><label>المورد<select class="field" name="supplier_id"><option value="">غير محدد</option>'+ss.map(s=>'<option value="'+Number(s.id)+'">'+esc(s.name)+'</option>').join('')+'</select></label><label>العملة<select class="field" name="currency"><option value="SDG">جنيه سوداني</option><option value="USD">دولار</option></select></label><label>المنتج<select class="field" name="product_id">'+ps.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.name)+'</option>').join('')+'</select></label><label>الكمية<input class="field" name="quantity" type="number" min=".001" step=".001" required value="1"></label><label>تكلفة الوحدة<input class="field" name="unit_cost" type="number" min="0" step=".01" required value="0"></label><label class="full">ملاحظات<textarea class="field" name="notes" maxlength="1000"></textarea></label><button class="primary full">إنشاء أمر الشراء</button></form><div class="notice">يُسجل الأمر كـ «بانتظار الاستلام». لا تتغير كميات المخزون إلا بعد الضغط على «تأكيد الاستلام».</div>';
+}
+async function savePurchase(event){
+ event.preventDefault();const f=Object.fromEntries(new FormData(event.target).entries());
+ const payload={supplier_id:f.supplier_id||null,currency:f.currency,notes:f.notes,items:[{product_id:Number(f.product_id),quantity:Number(f.quantity),unit_cost:Number(f.unit_cost)}]};
+ try{await request('/admin/purchases',{method:'POST',body:JSON.stringify(payload)});adminPurchases();}
+ catch(e){alert(e.message)}
+}
+async function receivePurchase(id){
+ if(!confirm('تأكيد وصول البضاعة؟ ستتم إضافة الكميات إلى المخزون مرة واحدة.'))return;
+ try{await request('/admin/purchases/'+id+'/receive',{method:'POST',body:'{}'});adminPurchases();}
+ catch(e){alert(e.message)}
+}
+async function adminStockMovements(){
+ try{const rows=await request('/admin/stock-movements');$('adminContent').innerHTML='<h3>سجل حركة المخزون</h3>'+rows.map(m=>'<div class="row"><span><b>'+esc(m.product_name)+'</b><br><small class="muted">'+esc(m.movement_type)+' • '+fmtReport(m.quantity_delta)+' • '+esc(m.reference)+' • '+new Date(m.created_at).toLocaleString('ar')+'</small></span></div>').join('')||'<p class="muted">لا توجد حركات مسجلة.</p>';}
+ catch(e){$('adminContent').innerHTML='<div class="error">'+esc(e.message)+'</div>'}
+}
+
 function openSupplierRequest(){
  const sectors=['الأدوية والأجهزة الطبية','الأغذية','الإلكترونيات','مواد البناء','الزراعة','الآليات وقطع الغيار','أخرى'];
  openModal('طلب توريد بالجملة','<p class="muted">أرسل احتياجك التجاري. الطلب لا يُعد حجزاً أو شراءً مؤكداً، وستراجع الإدارة التفاصيل وتتواصل معك.</p><form class="form" onsubmit="submitSupplierRequest(event)"><label>الاسم<input class="field" name="customer_name" required minlength="2" maxlength="100"></label><label>رقم الهاتف / واتساب<input class="field" name="phone" required inputmode="tel" maxlength="30" placeholder="مثال: +249 9xxxxxxxx"></label><label>القطاع<select class="field" name="sector" required>'+sectors.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></label><label>الولاية / المدينة<input class="field" name="state" maxlength="80" placeholder="مثال: الجزيرة - ود مدني"></label><label>الكمية المطلوبة<input class="field" name="quantity" maxlength="100" placeholder="الكمية أو الحجم التقريبي"></label><label class="full">تفاصيل السلعة المطلوبة<textarea class="field" name="item_details" required minlength="5" maxlength="1200" placeholder="اكتب اسم الصنف والمواصفات المطلوبة"></textarea></label><label class="full">ملاحظات إضافية<textarea class="field" name="notes" maxlength="1000"></textarea></label><button class="primary full" id="supplierRequestSubmit">إرسال طلب التوريد</button></form><div id="supplierRequestResult"></div>');
