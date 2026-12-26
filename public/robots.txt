@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://tasahel-pro-mas.onrender.com/sitemap.xml
+Sitemap: https://tasahel-pro-max.onrender.com/sitemap.xml

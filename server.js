@@ -1121,7 +1121,10 @@ app.get('/googlef9d8b21517e6ea48.html', (_req,res) => {
   res.type('html').send('google-site-verification: googlef9d8b21517e6ea48.html');
 });
 
-// This service is API-only. Never publish the repository root (which contains server source).
+// Preserve the legacy API hostname as an entry point to the public storefront.
+app.get('/', (_req,res) => res.redirect(302, 'https://tasahel-pro-max.onrender.com/'));
+
+// The API service does not expose repository files; only API routes are public.
 // Return safe, predictable API errors for malformed or oversized JSON bodies.
 app.use((err, req, res, next) => {
   if (err && err.type === 'entity.too.large') {
