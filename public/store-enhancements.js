@@ -211,3 +211,43 @@ window.addEventListener('load',()=>{const notify=document.getElementById('notify
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addOilPrices);else addOilPrices();
 })();
+
+
+// Sudan and international stock-market information hub. Sudanese quotations link to official KSE bulletins.
+(()=> {
+ 'use strict';
+ function addStockMarkets(){
+  if(document.getElementById('stockMarketsHub'))return;
+  const anchor=document.getElementById('globalOilPrices')||document.getElementById('transportHub')||document.getElementById('marketInfo');
+  if(!anchor)return;
+  const section=document.createElement('section');
+  section.id='stockMarketsHub';
+  section.className='market-panel';
+  const symbols=[
+   ['S&P 500','SP:SPX'],['NASDAQ 100','NASDAQ:NDX'],['Dow Jones','DJI'],
+   ['FTSE 100','TVC:UKX'],['DAX','XETR:DAX'],['Nikkei 225','TVC:NI225']
+  ];
+  section.innerHTML=
+   '<div class="market-card">'+
+    '<div class="market-top"><div><h2 style="margin:0 0 7px">📈 أسعار البورصة السودانية والعالمية</h2><p class="muted" style="margin:0;line-height:1.8">نشرات سوق الخرطوم للأوراق المالية ومتابعة مؤشرات الأسواق الدولية</p></div><span class="promo-tag">الأسهم والمؤشرات</span></div>'+
+    '<article style="border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px">'+
+     '<h3 style="margin:0 0 8px">🇸🇩 بورصة الخرطوم للأوراق المالية</h3>'+
+     '<p style="line-height:1.9;margin:5px 0 12px">للحصول على أسعار التداول السودانية المعتمدة، افتح نشرة التداول اليومية المنشورة من السوق. لا تتوفر لديّ تغذية أسعار لحظية موثقة لكل الأسهم السودانية، لذلك لن أعرض أرقاماً تقديرية على أنها أسعار رسمية.</p>'+
+     '<div style="display:flex;gap:9px;flex-wrap:wrap">'+
+      '<a class="primary" href="https://www.kse.sd/Documents/Bulletin/24-12-2026.xls" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;padding:11px 14px;border-radius:10px;text-decoration:none">📄 أحدث نشرة تداول منشورة (24 ديسمبر 2026)</a>'+
+      '<a class="soft" href="https://www.kse.sd/" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;padding:11px 14px;border-radius:10px;text-decoration:none">الموقع الرسمي لبورصة الخرطوم</a>'+
+     '</div>'+
+     '<p class="market-note" style="margin-top:10px">النشرة الرسمية بصيغة Excel. راجع تاريخ النشرة وحالة التداول قبل اتخاذ أي قرار.</p>'+
+    '</article>'+
+    '<h3 style="margin:18px 0 10px">🌍 مؤشرات البورصات العالمية</h3>'+
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">'+
+     symbols.map((s,i)=>'<article style="border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0"><b>'+s[0]+'</b><iframe title="مؤشر '+s[0]+'" loading="lazy" style="width:100%;height:245px;border:0;margin-top:7px" src="https://www.tradingview.com/widgetembed/?symbol='+encodeURIComponent(s[1])+'&amp;interval=D&amp;hidesidetoolbar=1&amp;symboledit=1&amp;saveimage=0&amp;toolbarbg=F1F3F6&amp;theme=light&amp;style=3&amp;timezone=Etc%2FUTC&amp;withdateranges=1&amp;hideideas=1&amp;hidevolume=1&amp;locale=ar"></iframe></article>').join('')+
+    '</div>'+
+    '<div class="notice" style="margin-top:14px">مؤشرات الأسواق العالمية قد تكون متأخرة حسب مزود البيانات وساعات عمل كل بورصة. المؤشر ليس سعراً لسهم منفرداً، ولا تمثل هذه الصفحة توصية بالشراء أو البيع.</div>'+
+    '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:12px"><a class="soft" href="https://www.tradingview.com/markets/indices/" target="_blank" rel="noopener" style="padding:10px 13px;border-radius:10px;text-decoration:none">كل المؤشرات العالمية</a><a class="soft" href="https://finance.yahoo.com/markets/" target="_blank" rel="noopener" style="padding:10px 13px;border-radius:10px;text-decoration:none">ملخص الأسواق العالمية</a></div>'+
+    '<p class="market-note">المصادر: سوق الخرطوم للأوراق المالية للمعلومات والنشرات السودانية، وTradingView للمخططات والمؤشرات العالمية.</p>'+
+   '</div>';
+  anchor.insertAdjacentElement('afterend',section);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addStockMarkets);else addStockMarkets();
+})();
