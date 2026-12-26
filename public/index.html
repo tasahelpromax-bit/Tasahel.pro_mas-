@@ -356,15 +356,50 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 @media(prefers-reduced-motion:reduce){#products .card,#sellerAds .card,.store-map-card,.book-card,.benefits article{transition:none}}
 </style>
 
+
+<style id="portal-directory-design">
+.portal-directory{max-width:1180px;margin:24px auto 10px;padding:0 17px}
+.portal-directory-head{display:flex;justify-content:space-between;align-items:end;gap:15px;flex-wrap:wrap;margin-bottom:15px}
+.portal-kicker{display:inline-block;color:#7c3aed;font-size:11px;font-weight:900;letter-spacing:1.4px;margin-bottom:5px}
+.portal-directory-head h2{font-size:clamp(22px,3vw,29px);margin:0 0 6px;color:#28143d}
+.portal-directory-head p{margin:0;color:var(--muted);font-size:13px;line-height:1.8}
+.portal-directory-head>a{color:#6d28d9;text-decoration:none;font-size:13px;font-weight:800;padding:9px 0}
+.portal-directory-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.portal-tile{min-width:0;min-height:108px;display:flex;align-items:center;gap:13px;padding:17px;background:linear-gradient(145deg,#fff,#faf7ff);border:1px solid #e8def3;border-radius:17px;text-decoration:none;color:#28143d;box-shadow:0 5px 18px #3510640a;transition:transform .2s,border-color .2s,box-shadow .2s}
+.portal-tile:hover{transform:translateY(-3px);border-color:#c8afe8;box-shadow:0 12px 25px #35106414}
+.portal-tile-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:15px;background:#f0e7fb;font-size:24px}
+.portal-tile-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.portal-tile-copy b{font-size:15px;line-height:1.4}
+.portal-tile-copy small{font-size:12px;line-height:1.65;color:#766b83}
+.portal-arrow{color:#8b5cf6;font-size:18px}
+.portal-featured{background:linear-gradient(120deg,#32105f,#5b21b6);border-color:#5b21b6;color:#fff}
+.portal-featured .portal-tile-icon{background:#ffffff20}
+.portal-featured .portal-tile-copy small,.portal-featured .portal-arrow{color:#eee2ff}
+@media(max-width:760px){.portal-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.portal-tile{padding:12px;min-height:100px;gap:9px;border-radius:14px}.portal-tile-icon{width:40px;height:40px;flex-basis:40px;font-size:21px}.portal-tile-copy b{font-size:13px}.portal-tile-copy small{font-size:11px}}
+@media(max-width:390px){.portal-directory{padding:0 11px}.portal-directory-grid{grid-template-columns:1fr}.portal-tile{min-height:82px}}
+</style>
+
 </head>
 <body>
 <header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button type="button" class="notify-btn" id="languageToggle" onclick="toggleStoreLanguage()" aria-label="Switch language">English</button><button type="button" id="marketingAssistantBtn" data-open-marketing>🤖 مساعد التسويق</button><button onclick="scrollStoreMap()">خريطة المتجر</button><button onclick="scrollShop()">المتجر</button><button onclick="scrollBooks()">📚 مكتبة الكتب</button><button type="button" class="notify-btn" onclick="scrollBankApps()">🏦 تطبيقات البنوك</button><button type="button" class="notify-btn" onclick="window.open('https://result.sudani.sd/','_blank','noopener,noreferrer')">🎓 استخراج نتيجة الشهادة السودانية</button><button type="button" class="notify-btn" id="jobsBtn" onclick="openJobs()">💼 الوظائف</button><button type="button" class="notify-btn" onclick="document.getElementById('foodPrices').scrollIntoView({behavior:'smooth'})">🛒 أسعار الغذاء</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button><button type="button" class="notify-btn" onclick="window.location.href='mailto:Tasahelpromax@gmail.com?subject=رسالة%20إلى%20إدارة%20Tasahel%20Pro%20Max&body=مرحباً%20إدارة%20تساهل%20برو%20ماكس،%0A%0Aموضوع%20الرسالة:%20%0A%0Aتفاصيل%20الرسالة:%20%0A'">✉️ مراسلة الإدارة</button></nav></header>
 <section class="hero"><div class="hero-content"><div class="eyebrow">TASAHEL PRO MAX • ONLINE STORE</div><h1>تسوّق بسهولة،<br>واختر ما يناسبك</h1><p>وجهتك للتسوق من داخل السودان وخارجه. اكتشف المنتجات، أرسل طلبك بسهولة، واختر الدفع عبر بنكك أو تواصل معنا لتأكيد التفاصيل.</p><div class="hero-actions"><button class="gold" onclick="scrollShop()">ابدأ التسوق الآن ←</button><button class="soft" onclick="showCart()">عرض السلة</button></div></div></section>
 <nav class="store-shortcuts" aria-label="روابط الأقسام الرئيسية">
  <a href="#shop">🛍️ التسوق</a><a href="#wholesaleRetailPrices">📊 أسعار الجملة والقطاعي</a><a href="#foodPrices">🛒 أسعار الغذاء</a><a href="#livestockPrices">🐄 الماشية</a><a href="#fishPrices">🐟 الأسماك</a><a href="#bookLibrary">📚 المكتبة</a><a href="#bankApps">🏦 البنوك</a><a href="#prayerTimesSudan">🕌 مواقيت الصلاة</a><a href="#weatherInfo">🌤️ الطقس</a><a href="#storeMap">🧭 كل الخدمات</a>
+
 </nav>
 
-
+<section class="portal-directory" aria-labelledby="portalDirectoryTitle">
+ <div class="portal-directory-head"><div><span class="portal-kicker">EXPLORE TASAHEL</span><h2 id="portalDirectoryTitle">اكتشف خدمات تساهل برو ماكس</h2><p>بوابات رئيسية مرتبة لتصل إلى الخدمة التي تحتاجها بسرعة.</p></div><a href="#storeMap">عرض دليل الخدمات الكامل ←</a></div>
+ <div class="portal-directory-grid">
+  <a class="portal-tile portal-featured" href="#shop"><span class="portal-tile-icon">🛍️</span><span class="portal-tile-copy"><b>التسوق والمتاجر</b><small>المنتجات، البائعون، سلة المشتريات ومكتبة الكتب</small></span><span class="portal-arrow">←</span></a>
+  <a class="portal-tile" href="#wholesaleRetailPrices"><span class="portal-tile-icon">📊</span><span class="portal-tile-copy"><b>الأسواق والأسعار</b><small>الجملة والقطاعي، الغذاء، الماشية والأسماك</small></span><span class="portal-arrow">←</span></a>
+  <a class="portal-tile" href="#marketInfo"><span class="portal-tile-icon">💱</span><span class="portal-tile-copy"><b>المال والاقتصاد</b><small>العملات، الذهب ومؤشرات السوق</small></span><span class="portal-arrow">←</span></a>
+  <a class="portal-tile" href="#bankApps"><span class="portal-tile-icon">🏦</span><span class="portal-tile-copy"><b>الخدمات المصرفية</b><small>دليل تطبيقات البنوك السودانية</small></span><span class="portal-arrow">←</span></a>
+  <a class="portal-tile" href="#bookLibrary"><span class="portal-tile-icon">📚</span><span class="portal-tile-copy"><b>المعرفة والتعليم</b><small>المكتبة الإلكترونية والجامعات والنتائج</small></span><span class="portal-arrow">←</span></a>
+  <a class="portal-tile" href="#weatherInfo"><span class="portal-tile-icon">🌤️</span><span class="portal-tile-copy"><b>الحياة اليومية</b><small>الطقس ومواقيت الصلاة والتوقيت المحلي</small></span><span class="portal-arrow">←</span></a>
+  <a class="portal-tile" href="#storeMap"><span class="portal-tile-icon">🧭</span><span class="portal-tile-copy"><b>دليل الخدمات</b><small>بوابات التجار والتوريد وبقية خدمات المنظومة</small></span><span class="portal-arrow">←</span></a>
+ </div>
+</section>
 
 <section class="market-panel" id="marketInfo" aria-label="الوقت المحلي وأسعار العملات">
  <div class="market-card">
