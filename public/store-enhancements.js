@@ -108,3 +108,79 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 // Keep the existing favorites/comparison tools and reflect notification permission in the UI.
 window.addEventListener('load',()=>{const notify=document.getElementById('notifyBtn');if(notify&&'Notification' in window&&Notification.permission==='granted')notify.textContent='التنبيهات مفعّلة';});
+
+
+// Passenger travel and cargo rates directory. Live provider prices are never fabricated.
+(()=> {
+ 'use strict';
+ function addTransportHub(){
+  if(document.getElementById('transportHub'))return;
+  const anchor=document.getElementById('marketInfo')||document.querySelector('.market-panel')||document.querySelector('main');
+  if(!anchor)return;
+  const section=document.createElement('section');
+  section.id='transportHub';
+  section.className='market-panel';
+  section.innerHTML=
+   '<div class="market-card" style="border-color:#e5d6f5">'+
+   '<div class="market-top"><div><h2 style="margin:0 0 7px">✈️ أسعار الطيران والبواخر والشحن</h2><p class="muted" style="line-height:1.8;margin:0">خدمات الركاب وشحن البضائع داخل السودان وإلى الوجهات العالمية</p></div><span class="promo-tag">السودان والعالم</span></div>'+
+   '<div class="tabs" role="tablist" aria-label="نوع الخدمة"><button type="button" class="primary" id="transportPassengerTab">🎫 تذاكر الركاب</button><button type="button" class="soft" id="transportCargoTab">📦 شحن البضائع</button></div>'+
+   '<div id="transportPassenger">'+
+    '<div class="form">'+
+     '<label>وسيلة السفر<select class="field" id="passengerMode"><option value="air">✈️ طيران</option><option value="sea">🚢 باخرة / عبّارة</option></select></label>'+
+     '<label>نوع الرحلة<select class="field" id="passengerTrip"><option value="oneway">ذهاب فقط</option><option value="round">ذهاب وعودة</option></select></label>'+
+     '<label>من (مدينة / مطار / ميناء)<input class="field" id="passengerFrom" maxlength="100" placeholder="مثال: بورتسودان أو الخرطوم" required></label>'+
+     '<label>إلى (مدينة / مطار / ميناء)<input class="field" id="passengerTo" maxlength="100" placeholder="مثال: جدة أو القاهرة" required></label>'+
+     '<label>تاريخ المغادرة<input class="field" id="passengerDate" type="date" required></label>'+
+     '<label id="passengerReturnWrap">تاريخ العودة<input class="field" id="passengerReturn" type="date"></label>'+
+     '<label>عدد المسافرين<input class="field" id="passengerCount" type="number" min="1" max="9" value="1" required></label>'+
+     '<div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="primary" id="passengerSearch">ابحث عن أسعار التذاكر</button><button type="button" class="soft" id="passengerRequest">اطلب عرض سعر من الإدارة</button></div>'+
+    '</div>'+
+    '<div class="notice" id="passengerHint">للطيران سنفتح محرك بحث خارجي لمقارنة الأسعار. أسعار البواخر والعبّارات تُطلب من الإدارة حسب الخط وتوفر الرحلات؛ لن نعرض سعراً غير مؤكد.</div>'+
+   '</div>'+
+   '<div id="transportCargo" style="display:none">'+
+    '<div class="form">'+
+     '<label>نوع الشحن<select class="field" id="cargoMode"><option value="air">✈️ شحن جوي</option><option value="sea">🚢 شحن بحري / حاويات</option></select></label>'+
+     '<label>نوع الشحنة<select class="field" id="cargoType"><option>طرود / كراتين</option><option>بضائع تجارية</option><option>حاوية كاملة</option><option>شحن جزئي LCL</option><option>معدات وأجهزة</option><option>أخرى</option></select></label>'+
+     '<label>من (مدينة / مطار / ميناء)<input class="field" id="cargoFrom" maxlength="100" placeholder="بلد ومدينة الإرسال" required></label>'+
+     '<label>إلى (مدينة / مطار / ميناء)<input class="field" id="cargoTo" maxlength="100" placeholder="بلد ومدينة الوصول" required></label>'+
+     '<label>الوزن بالكيلوغرام<input class="field" id="cargoWeight" type="number" min="0.1" step="0.1" required placeholder="مثال: 25"></label>'+
+     '<label>الأبعاد (اختياري)<input class="field" id="cargoDimensions" maxlength="100" placeholder="الطول × العرض × الارتفاع بالسنتيمتر"></label>'+
+     '<label>اسم البضاعة ومحتواها<input class="field" id="cargoGoods" maxlength="180" required placeholder="وصف مختصر للشحنة"></label>'+
+     '<label>رقم الهاتف / واتساب<input class="field" id="cargoPhone" maxlength="40" required placeholder="رقم للتواصل"></label>'+
+     '<div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="primary" id="cargoRequest">اطلب تسعيرة الشحن</button><a class="soft" href="https://ship.freightos.com/" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;padding:12px 15px;border-radius:12px;text-decoration:none;font-weight:700">قارن أسعار الشحن العالمية</a></div>'+
+    '</div>'+
+    '<div class="notice">تعتمد تكلفة الشحن على المسار والوزن الحجمي ونوع البضاعة والرسوم والتخليص. رابط Freightos يتيح مقارنة عروض الشحن الجوي والبحري المتاحة ضمن شبكته؛ لا يعني ذلك أن كل خطوط السودان متوفرة.</div>'+
+   '</div>'+
+   '<p class="market-note">تنبيه: أسعار الطيران والشحن تتغير حسب التاريخ والسعة والوجهة. أي طلب يُرسل للإدارة هو طلب تسعير وليس حجزاً مؤكداً أو سعراً نهائياً. لا تدخل بيانات بطاقات أو كلمات مرور.</p>'+
+   '</div>';
+  anchor.insertAdjacentElement('afterend',section);
+  const $=id=>document.getElementById(id);
+  const mail=(subject,body)=>'mailto:Tasahelpromax@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+  const value=id=>String($(id)?.value||'').trim();
+  $('transportPassengerTab').onclick=()=>{ $('transportPassenger').style.display='';$('transportCargo').style.display='none';$('transportPassengerTab').className='primary';$('transportCargoTab').className='soft'; };
+  $('transportCargoTab').onclick=()=>{ $('transportPassenger').style.display='none';$('transportCargo').style.display='';$('transportPassengerTab').className='soft';$('transportCargoTab').className='primary'; };
+  $('passengerTrip').onchange=()=>{$('passengerReturnWrap').style.display=value('passengerTrip')==='round'?'':'none'};
+  $('passengerMode').onchange=()=>{$('passengerHint').textContent=value('passengerMode')==='air'?'سيتم فتح محرك بحث خارجي لمقارنة أسعار الطيران.':'أسعار البواخر والعبّارات تعتمد على خط الرحلة وتوفر التشغيل؛ أرسل طلباً للإدارة للحصول على عرض مؤكد.';$('passengerSearch').textContent=value('passengerMode')==='air'?'ابحث عن أسعار تذاكر الطيران':'اطلب أسعار البواخر والعبّارات'};
+  $('passengerSearch').onclick=()=>{
+   const from=value('passengerFrom'),to=value('passengerTo'),date=value('passengerDate'),mode=value('passengerMode');
+   if(!from||!to||!date){alert('أدخل مدينة المغادرة والوجهة وتاريخ السفر.');return}
+   if(mode==='sea'){requestPassengerQuote();return}
+   const q='Flights from '+from+' to '+to+' on '+date+(value('passengerTrip')==='round'&&value('passengerReturn')?' returning '+value('passengerReturn'):'')+' for '+(value('passengerCount')||'1')+' passenger(s)';
+   window.open('https://www.google.com/travel/flights?q='+encodeURIComponent(q),'_blank','noopener');
+  };
+  function requestPassengerQuote(){
+   const from=value('passengerFrom'),to=value('passengerTo'),date=value('passengerDate');
+   if(!from||!to||!date){alert('أدخل مدينة المغادرة والوجهة وتاريخ السفر.');return}
+   const body='طلب تسعير تذكرة ركاب\\nالوسيلة: '+(value('passengerMode')==='sea'?'باخرة / عبّارة':'طيران')+'\\nمن: '+from+'\\nإلى: '+to+'\\nالمغادرة: '+date+'\\nالعودة: '+(value('passengerReturn')||'لا يوجد')+'\\nعدد المسافرين: '+value('passengerCount');
+   location.href=mail('طلب أسعار تذاكر ركاب',body);
+  }
+  $('passengerRequest').onclick=requestPassengerQuote;
+  $('cargoRequest').onclick=()=>{
+   const from=value('cargoFrom'),to=value('cargoTo'),weight=value('cargoWeight'),goods=value('cargoGoods'),phone=value('cargoPhone');
+   if(!from||!to||!weight||!goods||!phone){alert('أكمل بلد الإرسال والوصول والوزن ووصف البضاعة ورقم التواصل.');return}
+   const body='طلب تسعير شحن بضائع\\nنوع الشحن: '+(value('cargoMode')==='air'?'جوي':'بحري')+'\\nنوع الشحنة: '+value('cargoType')+'\\nمن: '+from+'\\nإلى: '+to+'\\nالوزن: '+weight+' كجم\\nالأبعاد: '+(value('cargoDimensions')||'غير محددة')+'\\nمحتوى الشحنة: '+goods+'\\nالهاتف / واتساب: '+phone;
+   location.href=mail('طلب تسعيرة شحن بضائع',body);
+  };
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addTransportHub);else addTransportHub();
+})();
