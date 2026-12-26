@@ -260,16 +260,22 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const currency=()=>$('currency').value;
 const money=n=>new Intl.NumberFormat('ar',{maximumFractionDigits:2}).format(Number(n)||0)+' '+(currency()==='USD'?'دولار':'جنيه');
 async function request(url,options={}){const r=await fetch(API+url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{}),...(adminToken?{Authorization:'Bearer '+adminToken}:{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.error||'حدث خطأ في الاتصال');return d}
+let analyticsVisitorId='';
+try{analyticsVisitorId=localStorage.getItem('tasahel_analytics_visitor')||'';if(!/^[a-zA-Z0-9_-]{12,64}$/.test(analyticsVisitorId)){analyticsVisitorId='v_'+(crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):Math.random().toString(36).slice(2)+Date.now().toString(36));localStorage.setItem('tasahel_analytics_visitor',analyticsVisitorId);}}catch(_){analyticsVisitorId='v_'+Math.random().toString(36).slice(2)+Date.now().toString(36)}
+function trackStoreEvent(eventType){if(!analyticsVisitorId)return;try{fetch(API+'/analytics/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({visitor_id:analyticsVisitorId,event_type:eventType,page_path:location.pathname||'/'}),keepalive:true}).catch(()=>{});}catch(_){}}
+
 let installPrompt=null, swRegistration=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn')?.classList.add('visible')});
-window.addEventListener('appinstalled',()=>{$('installBtn')?.classList.remove('visible');installPrompt=null});
+window.addEventListener('appinstalled',()=>{$('installBtn')?.classList.remove('visible');installPrompt=null;trackStoreEvent('app_installed')});
+trackStoreEvent('page_view');
 async function installApp(){
  const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
  if(standalone){alert('متجر Tasahel Pro Max مثبت بالفعل على جهازك.');return}
- if(installPrompt){installPrompt.prompt();const choice=await installPrompt.userChoice;installPrompt=null;if(choice?.outcome==='accepted')$('installBtn').textContent='تم طلب التثبيت';return}
+ if(installPrompt){installPrompt.prompt();const choice=await installPrompt.userChoice;installPrompt=null;if(choice?.outcome==='accepted'){$('installBtn').textContent='تم طلب التثبيت';trackStoreEvent('install_prompt_accepted');}return}
  const ua=navigator.userAgent||'';
  const isIOS=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  if(isIOS){
+  trackStoreEvent('ios_install_guide_opened');
   alert('تثبيت Tasahel Pro Max على iPhone/iPad:\\n1) افتح الرابط في Safari مباشرة (ليس من داخل فيسبوك أو واتساب).\\n2) اضغط زر المشاركة أسفل الشاشة أو أعلاها.\\n3) مرّر القائمة واختر «إضافة إلى الشاشة الرئيسية».\\n4) فعّل «فتح كتطبيق ويب» إن ظهر الخيار، ثم اضغط «إضافة».\\n\\nإذا لم يظهر الخيار: حدّث iOS وافتح الرابط في Safari، وليس في التصفح الخاص.');
   return;
  }
@@ -372,7 +378,18 @@ async function sendAdminAgentMessage(event){
 }
 
 async function adminLogin(){const password=prompt('أدخل كلمة مرور الإدارة');if(password===null)return;try{const d=await request('/admin/login',{method:'POST',body:JSON.stringify({password})});adminToken=d.token;adminPanel()}catch(e){alert(e.message)}}
-async function adminPanel(){try{const [orders,allProducts]=await Promise.all([request('/admin/orders'),request('/products')]);openModal('لوحة إدارة المتجر','<div class="stats"><div><strong>'+allProducts.length+'</strong><span class="muted">المنتجات</span></div><div><strong>'+orders.length+'</strong><span class="muted">الطلبات</span></div><div><strong>'+orders.filter(o=>o.status==='جديد').length+'</strong><span class="muted">طلبات جديدة</span></div></div><div class="tabs"><button class="primary" onclick="productForm()">إضافة منتج</button><button class="soft" onclick="adminProducts()">المنتجات</button><button class="soft" onclick="adminOrders()">الطلبات</button><button class="soft" onclick="adminCustomers()">العملاء</button><button class="soft" onclick="adminSellers()">البائعون والإعلانات</button><button class="soft" onclick="adminJobs()">💼 إدارة الوظائف</button><button class="soft" onclick="adminReviews()">⭐ تقييمات العملاء</button><button class="soft" onclick="settingsForm()">الإعدادات</button><button class="soft" onclick="adminReports()">التقارير</button><button class="soft" onclick="adminAgent()">🤖 مساعد المدير الذكي</button></div><div id="adminContent"></div>')}catch(e){adminToken='';alert(e.message)}}
+async function adminPanel(){try{const [orders,allProducts]=await Promise.all([request('/admin/orders'),request('/products')]);openModal('لوحة إدارة المتجر','<div class="stats"><div><strong>'+allProducts.length+'</strong><span class="muted">المنتجات</span></div><div><strong>'+orders.length+'</strong><span class="muted">الطلبات</span></div><div><strong>'+orders.filter(o=>o.status==='جديد').length+'</strong><span class="muted">طلبات جديدة</span></div></div><div class="tabs"><button class="primary" onclick="productForm()">إضافة منتج</button><button class="soft" onclick="adminProducts()">المنتجات</button><button class="soft" onclick="adminOrders()">الطلبات</button><button class="soft" onclick="adminCustomers()">العملاء</button><button class="soft" onclick="adminSellers()">البائعون والإعلانات</button><button class="soft" onclick="adminJobs()">💼 إدارة الوظائف</button><button class="soft" onclick="adminReviews()">⭐ تقييمات العملاء</button><button class="soft" onclick="settingsForm()">الإعدادات</button><button class="soft" onclick="adminReports()">التقارير</button><button class="soft" onclick="adminAnalytics()">📊 مراقبة الزوار والتثبيت</button><button class="soft" onclick="adminAgent()">🤖 مساعد المدير الذكي</button></div><div id="adminContent"></div>')}catch(e){adminToken='';alert(e.message)}}
+
+
+async function adminAnalytics(range=7){
+ const host=$('adminContent');if(!host)return;
+ host.innerHTML='<h3>📊 مراقبة الزوار والتطبيق</h3><div class="notice">جارٍ تحميل الإحصائيات...</div>';
+ try{
+  const d=await request('/admin/analytics?range='+range),p=d.period||{},t=d.totals||{};
+  const num=v=>Number(v||0).toLocaleString('ar');
+  host.innerHTML='<h3>📊 مراقبة الزوار والتطبيق</h3><p class="muted">إحصائيات الاستخدام المسجلة من المتجر.</p><label style="display:block;max-width:240px">الفترة<select class="field" onchange="adminAnalytics(Number(this.value))"><option value="7" '+(range===7?'selected':'')+'>آخر 7 أيام</option><option value="30" '+(range===30?'selected':'')+'>آخر 30 يوماً</option><option value="90" '+(range===90?'selected':'')+'>آخر 90 يوماً</option><option value="365" '+(range===365?'selected':'')+'>آخر سنة</option></select></label><div class="stats" style="margin-top:14px"><div><strong>'+num(p.unique_visitors)+'</strong><span class="muted">زوار فريدون</span></div><div><strong>'+num(p.page_views)+'</strong><span class="muted">مشاهدات الصفحات</span></div><div><strong>'+num(p.app_installs)+'</strong><span class="muted">تثبيتات مؤكدة مرصودة</span></div><div><strong>'+num(p.install_prompts)+'</strong><span class="muted">قبول طلب التثبيت</span></div><div><strong>'+num(p.ios_install_guides)+'</strong><span class="muted">فتح تعليمات iPhone</span></div><div><strong>'+num(t.unique_visitors)+'</strong><span class="muted">زوار فريدون إجمالاً</span></div></div><h4 style="margin-top:22px">المشاهدات اليومية</h4><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:right"><thead><tr><th style="padding:9px;border-bottom:1px solid #ddd">التاريخ</th><th style="padding:9px;border-bottom:1px solid #ddd">المشاهدات</th><th style="padding:9px;border-bottom:1px solid #ddd">التثبيتات</th></tr></thead><tbody>'+(d.daily||[]).map(x=>'<tr><td style="padding:9px;border-bottom:1px solid #eee">'+esc(x.date)+'</td><td style="padding:9px;border-bottom:1px solid #eee">'+num(x.page_views)+'</td><td style="padding:9px;border-bottom:1px solid #eee">'+num(x.installs)+'</td></tr>').join('')+'</tbody></table></div><p class="muted" style="line-height:1.8;margin-top:12px">ملاحظة: Android يرسل حدث التثبيت عند تأكيد المتصفح. Safari على iPhone لا يتيح للموقع تأكيد اكتمال الإضافة للشاشة الرئيسية؛ لذلك تظهر فتحات تعليمات iPhone منفصلة ولا تُحسب كتثبيت مؤكد. الزائر الفريد يُحسب بمعرّف عشوائي في متصفحه.</p>';
+ }catch(e){host.innerHTML='<h3>📊 مراقبة الزوار والتطبيق</h3><div class="error">'+esc(e.message)+'</div>'}
+}
 
 async function adminJobs(){
  const host=$('adminContent');
