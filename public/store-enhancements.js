@@ -184,3 +184,30 @@ window.addEventListener('load',()=>{const notify=document.getElementById('notify
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addTransportHub);else addTransportHub();
 })();
+
+
+// Global crude-oil benchmarks: embedded market charts, with clearly dated last-settlement reference.
+(()=> {
+ 'use strict';
+ function addOilPrices(){
+  if(document.getElementById('globalOilPrices'))return;
+  const anchor=document.getElementById('transportHub')||document.getElementById('marketInfo');
+  if(!anchor)return;
+  const section=document.createElement('section');
+  section.id='globalOilPrices';
+  section.className='market-panel';
+  section.innerHTML=
+   '<div class="market-card">'+
+    '<div class="market-top"><div><h2 style="margin:0 0 7px">🛢️ أسعار النفط العالمية</h2><p class="muted" style="margin:0;line-height:1.8">مؤشرات خام برنت وخام غرب تكساس الوسيط (WTI) بالدولار الأمريكي للبرميل</p></div><span class="promo-tag">أسواق الطاقة</span></div>'+
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:16px">'+
+     '<article style="border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0"><h3 style="margin:0 0 8px">خام برنت — Brent</h3><iframe title="مخطط أسعار خام برنت العالمي" loading="lazy" style="width:100%;height:300px;border:0;border-radius:10px" src="https://www.tradingview.com/widgetembed/?symbol=TVC%3AUKOIL&amp;interval=D&amp;hidesidetoolbar=1&amp;symboledit=1&amp;saveimage=0&amp;toolbarbg=F1F3F6&amp;theme=light&amp;style=3&amp;timezone=Etc%2FUTC&amp;withdateranges=1&amp;hideideas=1&amp;hidevolume=1&amp;locale=ar"></iframe></article>'+
+     '<article style="border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0"><h3 style="margin:0 0 8px">خام غرب تكساس — WTI</h3><iframe title="مخطط أسعار خام غرب تكساس الوسيط" loading="lazy" style="width:100%;height:300px;border:0;border-radius:10px" src="https://www.tradingview.com/widgetembed/?symbol=TVC%3AUSOIL&amp;interval=D&amp;hidesidetoolbar=1&amp;symboledit=1&amp;saveimage=0&amp;toolbarbg=F1F3F6&amp;theme=light&amp;style=3&amp;timezone=Etc%2FUTC&amp;withdateranges=1&amp;hideideas=1&amp;hidevolume=1&amp;locale=ar"></iframe></article>'+
+    '</div>'+
+    '<div class="notice" style="margin-top:14px"><b>آخر إغلاق مرجعي منشور:</b> برنت 90.80 دولاراً للبرميل، وWTI ‏80.93 دولاراً للبرميل بتاريخ 24 ديسمبر 2026. كانت الأسواق مغلقة في عطلة عيد الميلاد يوم 25 ديسمبر؛ لذلك هذه أسعار إغلاق وليست أسعار تداول لحظية. المخططات أعلاه تعرض بيانات السوق من TradingView عند توفرها.</div>'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><a class="soft" href="https://www.tradingview.com/symbols/TVC-UKOIL/" target="_blank" rel="noopener" style="padding:10px 13px;border-radius:10px;text-decoration:none">متابعة برنت</a><a class="soft" href="https://www.tradingview.com/symbols/TVC-USOIL/" target="_blank" rel="noopener" style="padding:10px 13px;border-radius:10px;text-decoration:none">متابعة WTI</a><a class="soft" href="https://www.cmegroup.com/markets/energy/crude-oil/light-sweet-crude.html" target="_blank" rel="noopener" style="padding:10px 13px;border-radius:10px;text-decoration:none">بيانات سوق العقود</a></div>'+
+    '<p class="market-note">الأسعار بالدولار للبرميل، وقد تتأخر بيانات المخططات أو تختلف حسب مزود البيانات والعقد المعروض. لا تمثل هذه الأسعار سعر الوقود أو تكلفة الاستيراد في السودان.</p>'+
+   '</div>';
+  anchor.insertAdjacentElement('afterend',section);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addOilPrices);else addOilPrices();
+})();
