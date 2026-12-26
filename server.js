@@ -246,6 +246,18 @@ async function initDb() {
   await pool.query(`CREATE TABLE IF NOT EXISTS jobs (id BIGSERIAL PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', job_type TEXT NOT NULL DEFAULT 'عن بُعد', location TEXT NOT NULL DEFAULT '', contact_email TEXT NOT NULL DEFAULT '', active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
   await pool.query('CREATE INDEX IF NOT EXISTS jobs_active_created_idx ON jobs(active,created_at DESC)');
 
+
+  // Log non-secret database identity after schema initialization to diagnose
+  // mismatches between the Render database inspected manually and runtime.
+  const diagnostic = await pool.query(`
+    SELECT current_database() AS database_name,
+           current_schema() AS schema_name,
+           (SELECT count(*)::int
+              FROM information_schema.tables
+             WHERE table_schema = 'public') AS public_table_count
+  `);
+  console.info('Database startup diagnostic:', diagnostic.rows[0]);
+
 }
 
 function adminOnly(req,res,next) {
