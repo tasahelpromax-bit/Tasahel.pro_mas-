@@ -12,8 +12,16 @@ const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(helmet());
-// Allow a 50 MiB PDF as base64 JSON (about 67 MiB on the wire), with headroom for metadata.
-app.use(express.json({ limit: '70mb', strict: true }));
+// Keep ordinary API payloads small. Only the authenticated PDF upload route may
+// receive a large JSON body (50 MiB PDF encoded as base64).
+const standardJsonParser = express.json({ limit: '2mb', strict: true });
+const bookJsonParser = express.json({ limit: '70mb', strict: true });
+app.use((req, res, next) => {
+  const parser = req.method === 'POST' && req.path === '/api/admin/books'
+    ? bookJsonParser
+    : standardJsonParser;
+  parser(req, res, next);
+});
 const nodemailer = require('nodemailer');
 const ALERT_EMAIL = process.env.ALERT_EMAIL || 'Tasahelpromax@gmail.com';
 let mailTransport = null;
@@ -875,6 +883,16 @@ app.get('/googlef9d8b21517e6ea48.html', (_req,res) => {
 });
 
 // This service is API-only. Never publish the repository root (which contains server source).
+// Return safe, predictable API errors for malformed or oversized JSON bodies.
+app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'حجم البيانات أكبر من الحد المسموح لهذا الطلب.' });
+  }
+  if (err instanceof SyntaxError && Object.prototype.hasOwnProperty.call(err, 'body')) {
+    return res.status(400).json({ error: 'صيغة بيانات الطلب غير صالحة.' });
+  }
+  return next(err);
+});
 app.use('/api', (_req,res) => res.status(404).json({error:'المسار غير موجود'}));
 app.use((_req,res) => res.status(404).json({error:'المسار غير موجود'}));
 const port=process.env.PORT||3000;
