@@ -240,10 +240,19 @@ body{background:linear-gradient(180deg,#fbf8ff 0%,#f5effc 100%);color:var(--ink)
 .univ-empty{padding:18px;text-align:center;color:var(--muted)}
 @media(max-width:700px){.univ-panel{padding:0 12px}.univ-card{padding:13px}.univ-controls{grid-template-columns:1fr 1fr}.univ-controls label:first-child{grid-column:1/-1}}
 
+
+.result-panel{max-width:1180px;margin:18px auto 0;padding:0 17px}
+.result-card{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:linear-gradient(120deg,#eaf4ff,#f7fbff);border:1px solid #d5e5f6;border-radius:17px;padding:18px;box-shadow:0 4px 16px #173c2510}
+.result-card h2{margin:0 0 7px;color:#174e83}
+.result-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.8}
+.result-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#175b96;color:#fff!important;text-decoration:none!important;padding:13px 18px;border-radius:12px;font-weight:800;min-height:46px}
+.result-action:hover{filter:brightness(1.08)}
+@media(max-width:600px){.result-panel{padding:0 12px}.result-card{padding:14px}.result-action{width:100%}}
+
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button type="button" class="notify-btn" id="languageToggle" onclick="toggleStoreLanguage()" aria-label="Switch language">English</button><button type="button" id="marketingAssistantBtn" data-open-marketing>🤖 مساعد التسويق</button><button onclick="scrollStoreMap()">خريطة المتجر</button><button onclick="scrollShop()">المتجر</button><button onclick="scrollBooks()">📚 مكتبة الكتب</button><button type="button" class="notify-btn" id="jobsBtn" onclick="openJobs()">💼 الوظائف</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button><button type="button" class="notify-btn" onclick="window.location.href='mailto:Tasahelpromax@gmail.com?subject=رسالة%20إلى%20إدارة%20Tasahel%20Pro%20Max&body=مرحباً%20إدارة%20تساهل%20برو%20ماكس،%0A%0Aموضوع%20الرسالة:%20%0A%0Aتفاصيل%20الرسالة:%20%0A'">✉️ مراسلة الإدارة</button></nav></header>
+<header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button type="button" class="notify-btn" id="languageToggle" onclick="toggleStoreLanguage()" aria-label="Switch language">English</button><button type="button" id="marketingAssistantBtn" data-open-marketing>🤖 مساعد التسويق</button><button onclick="scrollStoreMap()">خريطة المتجر</button><button onclick="scrollShop()">المتجر</button><button onclick="scrollBooks()">📚 مكتبة الكتب</button><button type="button" class="notify-btn" onclick="window.open('https://result.sudani.sd/','_blank','noopener,noreferrer')">🎓 استخراج نتيجة الشهادة السودانية</button><button type="button" class="notify-btn" id="jobsBtn" onclick="openJobs()">💼 الوظائف</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button><button type="button" class="notify-btn" onclick="window.location.href='mailto:Tasahelpromax@gmail.com?subject=رسالة%20إلى%20إدارة%20Tasahel%20Pro%20Max&body=مرحباً%20إدارة%20تساهل%20برو%20ماكس،%0A%0Aموضوع%20الرسالة:%20%0A%0Aتفاصيل%20الرسالة:%20%0A'">✉️ مراسلة الإدارة</button></nav></header>
 
 <section class="market-panel" id="marketInfo" aria-label="الوقت المحلي وأسعار العملات">
  <div class="market-card">
@@ -389,6 +398,14 @@ body{background:linear-gradient(180deg,#fbf8ff 0%,#f5effc 100%);color:var(--ink)
 </section>
 
 
+
+
+<section class="result-panel" id="sudanCertificateResult" aria-label="استخراج نتيجة الشهادة السودانية">
+ <div class="result-card">
+  <div><h2>🎓 استخراج نتيجة الشهادة السودانية</h2><p>انتقل إلى بوابة النتائج للاستعلام برقم الجلوس عند توفر النتيجة. أدخل بياناتك داخل الموقع الرسمي فقط، ولا تشارك رقم الجلوس أو بياناتك الشخصية مع أي جهة غير موثوقة.</p></div>
+  <a class="result-action" href="https://result.sudani.sd/" target="_blank" rel="noopener noreferrer">فتح بوابة النتيجة الرسمية ↗</a>
+ </div>
+</section>
 
 <section class="univ-panel" id="sudanUniversities" aria-label="الجامعات والكليات السودانية ونسب القبول">
  <div class="univ-card">
