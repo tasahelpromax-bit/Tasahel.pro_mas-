@@ -253,90 +253,55 @@ window.addEventListener('load',()=>{const notify=document.getElementById('notify
 })();
 
 
-// Sudan supplier and authorized-agent directory. Entries link to their own published company information.
-(()=> {
+// Verified-source Sudan supplier directory. Listings are not endorsements or proof of current agency status.
+(()=>{
  'use strict';
  function addSudanSuppliers(){
   if(document.getElementById('sudanSuppliersDirectory'))return;
   const anchor=document.getElementById('stockMarketsHub')||document.getElementById('globalOilPrices')||document.getElementById('marketInfo');
   if(!anchor)return;
   const entries=[
-   {n:'Aroma Engineering',c:'زيوت وقطع غيار وفلاتر',d:'تذكر الشركة أنها وكيل معتمد لزيوت TOTALENERGIES والموزع الرئيسي لمنتجات MANN+HUMMEL في السودان.',u:'https://www.aromaengineering.com/',p:'+249 124 074 305'},
-   {n:'Haramain Development',c:'مواد البناء والسباكة',d:'مورد وموزع لمواد البناء، وتذكر الشركة امتلاكها حقوق وكالات حصرية لعلامات عالمية.',u:'https://www.haramaindevelopment.com/',p:'+249 183 581 096'},
-   {n:'Mondial Motors',c:'سيارات وشاحنات ومعدات ثقيلة',d:'تعلن الشركة تمثيل علامات SINOTRUK وZOOMLION وZENITH وLOVOL وWEICHAI وHONGDA في السودان.',u:'https://www.mondial.sd/',p:'+249 901 230 224'},
-   {n:'SUTRAC – DAL Group',c:'معدات CAT والآليات والطاقة',d:'تصف الشركة نفسها بأنها الوكيل المعتمد الوحيد لـ Caterpillar في السودان، مع بيع وتأجير وقطع غيار وصيانة.',u:'https://sutrac.net/company/',p:''},
-   {n:'Duroob Trucks & Equipment',c:'شاحنات ومعدات ثقيلة',d:'تعلن الشركة أنها الوكيل الرسمي لشاحنات SHACMAN في السودان، مع خدمات الصيانة وقطع الغيار.',u:'https://duroobgroup.com/',p:'+249 91 234 0000'},
-   {n:'Alamir Group',c:'توزيع وتسويق السلع والعلامات التجارية',d:'مجموعة سودانية تعمل في توزيع وتسويق علامات دولية في السوق السوداني.',u:'https://www.alamir-group.com/',p:'+249 183 477 688'},
-   {n:'Alshemoa Engineering',c:'معدات هندسية وطبية وصناعية',d:'شركة هندسية سودانية تعلن شراكات وتوزيعاً مع مصنعين دوليين في قطاعات متعددة.',u:'https://alsheeng.com/',p:''},
-   {n:'Elhassan Holding / Elsafwa Engineering',c:'معدات زراعية ومركبات',d:'موقع Sonalika يعرّف Elhassan Holding كموزع السودان؛ كما تعرض المجموعة نشاطها في المركبات والمعدات الزراعية.',u:'https://international.sonalika.com/sudan/about-distributor/',p:''},
-   {n:'DAL Medical Services',c:'مستلزمات ومنتجات طبية',d:'شركة خدمات وتوزيع طبي ضمن مجموعة DAL؛ يُرجى التأكد من توفر المنتج والتراخيص قبل الطلب.',u:'https://www.dalgroup.com/',p:'+249 18 359 5400'},
+   {n:'CTC Group – Central Trading Company',c:'الإلكترونيات والكهربائيات',d:'تعرض المجموعة نشاط Central Advanced Digitech في الإلكترونيات الاستهلاكية والكهربائيات، إلى جانب خدمات تقنية ومعدات.',u:'https://ctcgroupltd.com/our-businesses',hq:'الخرطوم',proof:'موقع المجموعة الرسمي – قطاعات الأعمال'},
+   {n:'Lumara Group / DIAR Electronics',c:'الإلكترونيات والأجهزة المنزلية',d:'تعرض المجموعة نشاط DIAR في تجارة وتوزيع الإلكترونيات والأجهزة المنزلية، وتذكر شراكات وعلامات تجارية في هذا المجال.',u:'https://lumaragroup.net/aboutus.html',hq:'الخرطوم وبورتسودان بحسب نبذة المجموعة',proof:'الموقع الرسمي – نبذة المجموعة'},
+   {n:'Nova Electronics – Nova United Group',c:'الإلكترونيات والكهربائيات',d:'تعلن المجموعة نشاط استيراد وتسويق وتوزيع وصيانة الأجهزة والأنظمة الإلكترونية والكهربائية.',u:'https://nova-sd.com/en/',hq:'القضارف – المقر المنشور للمجموعة',proof:'الموقع الرسمي – الأنشطة وبيانات الاتصال'},
+   {n:'MIG Electronics',c:'الإلكترونيات والأجهزة المنزلية',d:'تعرض المجموعة قسماً للإلكترونيات يضم علامات استهلاكية وتوزيعها في السودان.',u:'https://miggroupglobal.com/',hq:'السودان – تفاصيل الفروع تُؤكد مباشرة',proof:'الموقع الرسمي للمجموعة'},
+   {n:'Ronkin Company for Trade and Services',c:'الإلكترونيات والأجهزة المنزلية',d:'يذكر الموقع الرسمي استيراد وتوزيع الإلكترونيات والأجهزة المنزلية ومواد البناء والمواد الغذائية وخدمات زراعية.',u:'https://www.ronk-ltd.com/en/index',hq:'الخرطوم – شارع البلدية بحسب الموقع',proof:'الموقع الرسمي – المنتجات وبيانات الاتصال'},
+   {n:'CTC Agro – CTC Group',c:'المدخلات الزراعية والآليات',d:'تعرض المجموعة نشاط المدخلات الزراعية والآليات الزراعية ووسائل الري وإدارة المياه.',u:'https://ctcgroupltd.com/our-businesses',hq:'السودان – تفاصيل نقاط الخدمة تُؤكد مباشرة',proof:'الموقع الرسمي – قطاعات الأعمال'},
+   {n:'Nova Agricultural Machinery & Chemicals',c:'المدخلات الزراعية والآليات',d:'تعلن المجموعة توريد الآليات والمعدات الزراعية والبذور والأسمدة ومدخلات حماية المحاصيل والخدمات الفنية.',u:'https://nova-sd.com/en/',hq:'القضارف – المقر المنشور للمجموعة',proof:'الموقع الرسمي – الأنشطة وبيانات الاتصال'},
+   {n:'Mahgoub Sons Group',c:'الزراعة وسلاسل الإمداد',d:'مجموعة سودانية ذات نشاط زراعي وتجاري؛ يرجى التواصل معها لتأكيد خطوط المنتجات والمخزون والتغطية الحالية قبل إدراج أي منتج.',u:'https://mahgoubsons.com/',hq:'الخرطوم – يُرجى تأكيد بيانات الاتصال',proof:'الموقع الرسمي للمجموعة'},
+   {n:'Haramain Development',c:'مواد البناء والسباكة',d:'تعلن الشركة توزيع مواد البناء من الأدوات الصحية وأنظمة المياه إلى مواد التسقيف، وتذكر شراكات ووكالات لعلامات عالمية.',u:'https://www.haramaindevelopment.com/',hq:'الخرطوم – شارع 15 العمارات / سوق السجانة',proof:'الموقع الرسمي – نبذة الشركة وبيانات الاتصال'},
+   {n:'Nova Engineering Services',c:'مواد البناء والهندسة والإنشاءات',d:'تعرض المجموعة خدمات الهندسة والإنشاءات والبنية التحتية وأعمال الطرق والجسور.',u:'https://nova-sd.com/en/',hq:'القضارف – المقر المنشور للمجموعة',proof:'الموقع الرسمي – الأنشطة وبيانات الاتصال'},
+   {n:'MIG Engineering / African Paints',c:'مواد البناء والدهانات والهندسة',d:'تعرض المجموعة نشاطاً هندسياً ودهانات وطلاءات للمشروعات السكنية والتجارية والصناعية.',u:'https://miggroupglobal.com/',hq:'السودان – تفاصيل الفروع تُؤكد مباشرة',proof:'الموقع الرسمي للمجموعة'},
+   {n:'SUTRAC – DAL Group',c:'الآليات الثقيلة وقطع الغيار',d:'موزع معدات Caterpillar وخدمات المعدات والطاقة وقطع الغيار؛ يجب تأكيد توفر الخدمة والقطع في كل ولاية.',u:'https://www.sutrac.com/',hq:'الخرطوم – تحقق من نقاط الخدمة الحالية',proof:'موقع الشركة / معلومات الوكيل المنشورة'},
+   {n:'Mondial Motors',c:'المركبات والآليات وقطع الغيار',d:'تعلن الشركة تمثيل علامات في الشاحنات والمعدات والآليات؛ يجب التحقق من الوكالة الحالية لكل علامة.',u:'https://www.mondial.sd/',hq:'السودان – يُرجى تأكيد الفرع المختص',proof:'موقع الشركة الرسمي'},
+   {n:'Duroob Trucks & Equipment',c:'الشاحنات وقطع الغيار',d:'تعرض الشركة نشاط الشاحنات والمعدات وخدمات ما بعد البيع؛ تأكد من الوكالة والضمان لكل منتج قبل الشراء.',u:'https://duroobgroup.com/',hq:'السودان – تفاصيل نقاط الخدمة تُؤكد مباشرة',proof:'موقع الشركة الرسمي'},
+   {n:'Antony International FZE',c:'الإطارات والبطاريات وقطع الغيار',d:'تعلن الشركة التوزيع في السودان للإطارات والبطاريات وقطع الغيار ومنتجات زراعية، وتذكر شبكة توصيل داخلية؛ المقر المنشور في دبي.',u:'https://antonyinternational.com/',hq:'مقر الشركة دبي – نطاق التوزيع المعلن يشمل السودان',proof:'الموقع الرسمي – المنتجات والتوزيع'},
+   {n:'DAL Medical Services',c:'الأدوية والأجهزة الطبية',d:'نشاط خدمات وتوزيع طبي ضمن مجموعة DAL؛ يجب التحقق من ترخيص المنتج والوكالة وتوفره قبل الطلب.',u:'https://dal-medical.com/',hq:'الخرطوم – بيانات الاتصال المنشورة',proof:'موقع الشركة الرسمي'},
+   {n:'Shifak Trade & Services',c:'الأدوية والأجهزة الطبية',d:'تعرض الشركة نشاط توريد الأدوية والمستلزمات والأجهزة الطبية والعلمية؛ راجع التراخيص والمنتجات المسجلة.',u:'https://shifak.com/',hq:'السودان – تحقق من موقع الفرع الحالي',proof:'موقع الشركة المنشور'},
+   {n:'Tabasheer Medical',c:'الأجهزة والمستهلكات الطبية',d:'تعرض الشركة خدمات الأجهزة الطبية والمستهلكات والدعم الفني؛ يلزم التحقق من ترخيص كل صنف.',u:'https://tabasheersd.com/',hq:'السودان – تحقق من موقع الفرع الحالي',proof:'موقع الشركة المنشور'},
+   {n:'Alara Pharmaceuticals',c:'الأدوية والإمدادات الطبية',d:'تعرض الشركة نشاطاً في الإمدادات الدوائية والطبية؛ لا يُعد الإدراج إثباتاً لتسجيل دواء بعينه.',u:'https://alarapharmaceuticals.com/',hq:'السودان – تحقق من موقع الفرع الحالي',proof:'موقع الشركة المنشور'},
+   {n:'ORGA Industrade',c:'الأدوية والأجهزة الطبية',d:'معلومات الشركة المنشورة تعرض نشاطاً في المنتجات والإمدادات الطبية؛ تحقّق من التفويض والترخيص لكل صنف.',u:'https://www.orgamedical.com/',hq:'السودان – تحقق من موقع الفرع الحالي',proof:'موقع الشركة المنشور'},
+   {n:'New Line Drugs & Chemicals',c:'الأدوية والأجهزة المعملية',d:'تعرض الشركة نشاط الأدوية والأجهزة المعملية والتشخيصية؛ تحقق من تسجيل المنتج والمستورد قبل الشراء.',u:'https://newline-sd.com/about.php',hq:'السودان – تحقق من موقع الفرع الحالي',proof:'موقع الشركة المنشور'},
+   {n:'Landmark International',c:'الأدوية والسلع الاستهلاكية',d:'تعرض الشركة نشاطاً في الأدوية والسلع الاستهلاكية والتوزيع؛ تفاصيل التغطية الفعلية تحتاج تأكيداً مباشراً.',u:'https://www.landmarkint.com/pharmaceuticals-fmcg/',hq:'السودان – تحقق من موقع الفرع الحالي',proof:'موقع الشركة المنشور'},
+   {n:'Al-Abass United',c:'الأدوية والأجهزة الطبية',d:'تعرض الشركة نشاط الأدوية والأجهزة الطبية وقطع غيار الأجهزة الحيوية؛ تحقق من التراخيص والتوفر الحالي.',u:'https://alabass-united.com/',hq:'السودان – تحقق من نقاط الخدمة الحالية',proof:'موقع الشركة المنشور'},
+   {n:'Ahyaha Medical',c:'الأدوية والأجهزة الطبية',d:'تعرض الشركة نشاط الأدوية والأجهزة والمستهلكات الطبية وحلول التشخيص؛ تحقق من تسجيل المنتجات.',u:'https://www.ahyahamedical.com/',hq:'السودان – تحقق من موقع الفرع الحالي',proof:'موقع الشركة المنشور'}
   ];
+  const states=['الخرطوم','الجزيرة','القضارف','كسلا','البحر الأحمر','نهر النيل','الشمالية','النيل الأبيض','النيل الأزرق','سنار','شمال كردفان','جنوب كردفان','غرب كردفان','شمال دارفور','جنوب دارفور','شرق دارفور','وسط دارفور','غرب دارفور'];
   const section=document.createElement('section');section.id='sudanSuppliersDirectory';section.className='market-panel';
   section.innerHTML='<div class="market-card">'+
-   '<div class="market-top"><div><h2 style="margin:0 0 7px">🏢 الموردون والوكلاء في السودان</h2><p class="muted" style="margin:0;line-height:1.8">دليل أولي للشركات والموزعين وممثلي العلامات التجارية في السوق السوداني</p></div><span class="promo-tag">دليل الأعمال</span></div>'+
-   '<div style="display:flex;gap:9px;flex-wrap:wrap;margin:14px 0"><input id="supplierSearch" class="field" placeholder="ابحث باسم الشركة أو النشاط..." style="flex:1;min-width:200px"><select id="supplierCategory" class="field" style="max-width:220px"><option value="">كل القطاعات</option>'+[...new Set(entries.map(x=>x.c))].map(x=>'<option>'+x+'</option>').join('')+'</select></div>'+
-   '<div id="supplierCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px">'+entries.map((x,i)=>'<article data-search="'+(x.n+' '+x.c+' '+x.d).toLowerCase()+'" data-category="'+x.c+'" style="border:1px solid var(--line);border-radius:13px;padding:13px;min-width:0"><span class="promo-tag">'+x.c+'</span><h3 style="margin:10px 0 7px">'+x.n+'</h3><p class="muted" style="line-height:1.8;margin:0 0 10px">'+x.d+'</p>'+(x.p?'<p style="margin:5px 0;font-size:13px">☎ '+x.p+'</p>':'')+'<a class="soft" href="'+x.u+'" target="_blank" rel="noopener" style="display:inline-flex;padding:9px 12px;border-radius:9px;text-decoration:none">الموقع / المصدر الرسمي</a></article>').join('')+'</div>'+
-   '<div class="notice" style="margin-top:14px"><b>تنبيه مهم:</b> هذا دليل تعريفي أولي مبني على معلومات منشورة من الشركات أو مصادرها. لا يعني إدراج أي جهة ضماناً من Tasahel Pro Max أو تأكيداً آنياً لصلاحية كل وكالة أو اعتماد. تحقق من خطاب التفويض، السجل التجاري، التراخيص، الضمان، وبيانات الدفع قبل التحويل أو الشراء.</div>'+
-   '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:13px"><button type="button" class="primary" id="supplierJoinBtn">سجّل شركتك كمورد أو وكيل</button><a class="soft" href="mailto:Tasahelpromax@gmail.com?subject='+encodeURIComponent('طلب تحديث بيانات مورد في دليل تساهيل')+'" style="padding:10px 13px;border-radius:10px;text-decoration:none">الإبلاغ عن بيانات غير صحيحة</a></div>'+
-   '<p class="market-note">لإضافة مورد جديد أو منحه علامة «وكيل معتمد»، يجب مراجعة مستندات الشركة والتفويض أولاً بواسطة إدارة المتجر.</p>'+
+   '<div class="market-top"><div><h2 style="margin:0 0 7px">🏢 دليل الموردين والشركات ذات المصادر المنشورة في السودان</h2><p class="muted" style="margin:0;line-height:1.8">شركات يمكن مراجعة أنشطتها عبر مواقعها المنشورة؛ لا نعرض أي اسم بلا مصدر تحقق قابل للفتح.</p></div><span class="promo-tag">دليل بمصادر</span></div>'+
+   '<div style="display:flex;gap:9px;flex-wrap:wrap;margin:14px 0"><input id="supplierSearch" class="field" placeholder="ابحث باسم الشركة أو النشاط..." style="flex:1;min-width:200px"><select id="supplierCategory" class="field" style="max-width:230px"><option value="">كل القطاعات</option>'+[...new Set(entries.map(x=>x.c))].map(x=>'<option value="'+x+'">'+x+'</option>').join('')+'</select><select id="supplierState" class="field" style="max-width:210px"><option value="">اختر الولاية للاستفسار</option>'+states.map(s=>'<option>'+s+'</option>').join('')+'</select></div>'+
+   '<div id="supplierCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px">'+entries.map(x=>'<article data-search="'+(x.n+' '+x.c+' '+x.d+' '+x.hq).toLowerCase()+'" data-category="'+x.c+'" style="border:1px solid var(--line);border-radius:13px;padding:13px;min-width:0"><span class="promo-tag">'+x.c+'</span><h3 style="margin:10px 0 7px">'+x.n+'</h3><p class="muted" style="line-height:1.8;margin:0 0 9px">'+x.d+'</p><p style="font-size:12px;margin:5px 0"><b>الموقع/النطاق المنشور:</b> '+x.hq+'</p><p class="muted" style="font-size:12px;margin:5px 0 10px">مصدر التحقق: '+x.proof+'</p><a class="soft" href="'+x.u+'" target="_blank" rel="noopener" style="display:inline-flex;padding:9px 12px;border-radius:9px;text-decoration:none">فتح مصدر الشركة</a></article>').join('')+'</div>'+
+   '<div class="notice" style="margin-top:14px"><b>سياسة التحقق:</b> وجود موقع رسمي أو صفحة شركة يثبت وجود معلومات منشورة عن نشاطها، لكنه لا يثبت وحده أن الوكالة ما زالت سارية أو أن المخزون متاح أو أن الشركة معتمدة لدى Tasahel Pro Max. لن نستخدم وصف «وكيل معتمد» إلا بعد مراجعة خطاب وكالة ساري وسجل تجاري وتراخيص النشاط والمنتجات.</div>'+
+   '<div class="notice" style="margin-top:10px"><b>تغطية الولايات:</b> قائمة الولايات أداة لتحديد وجهة الاستفسار فقط، وليست دليلاً على وجود فرع أو وكيل في كل ولاية. لم تُنشر في هذا الدليل تغطية ولائية غير مثبتة؛ يجب تأكيد المدينة والتوصيل والمخزون والضمان مباشرة مع الشركة قبل الدفع.</div>'+
+   '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:13px"><button type="button" class="primary" id="supplierJoinBtn">قدّم شركتك للمراجعة</button><a class="soft" href="mailto:Tasahelpromax@gmail.com?subject='+encodeURIComponent('تصحيح أو تحديث بيانات مورد في دليل تساهيل')+'" style="padding:10px 13px;border-radius:10px;text-decoration:none">الإبلاغ عن مصدر أو بيانات غير صحيحة</a></div>'+
+   '<p class="market-note">قطاعات لا تتوفر لها حالياً أدلة عامة كافية: بعض موردي الأغذية بالجملة، الإلكترونيات في الولايات خارج المدن الرئيسية، وبعض موردي مواد البناء والزراعة المحليين. ستبقى هذه الفئات مفتوحة لطلبات التسجيل بعد التحقق، بدلاً من إدراج أسماء تخمينية.</p>'+
   '</div>';
   anchor.insertAdjacentElement('afterend',section);
   const search=section.querySelector('#supplierSearch'),cat=section.querySelector('#supplierCategory');
-  function filter(){section.querySelectorAll('#supplierCards article').forEach(card=>{const q=search.value.trim().toLowerCase();card.style.display=(!q||card.dataset.search.includes(q))&&(!cat.value||card.dataset.category===cat.value)?'':'none'})}
+  function filter(){const q=search.value.trim().toLowerCase();section.querySelectorAll('#supplierCards article').forEach(card=>{card.style.display=(!q||card.dataset.search.includes(q))&&(!cat.value||card.dataset.category===cat.value)?'':'none'})}
   search.addEventListener('input',filter);cat.addEventListener('change',filter);
-  section.querySelector('#supplierJoinBtn').onclick=()=>{location.href='mailto:Tasahelpromax@gmail.com?subject='+encodeURIComponent('طلب تسجيل مورد أو وكيل في Tasahel Pro Max')+'&body='+encodeURIComponent('اسم الشركة:\nالقطاع:\nالعلامات التجارية:\nالمدينة والولايات التي تغطيها:\nرقم الهاتف:\nالموقع الإلكتروني:\nيرجى إرفاق السجل التجاري وخطابات الوكالة والتراخيص ذات الصلة.')};
+  section.querySelector('#supplierJoinBtn').onclick=()=>{const st=section.querySelector('#supplierState').value||'لم تحدد';location.href='mailto:Tasahelpromax@gmail.com?subject='+encodeURIComponent('طلب مراجعة مورد في Tasahel Pro Max')+'&body='+encodeURIComponent('اسم الشركة القانوني:\nرقم السجل التجاري:\nالقطاع:\nالعلامات التجارية والوكالات:\nخطاب الوكالة الساري:\nالتراخيص ذات الصلة:\nالولاية/الولايات والمدن التي تغطيها: '+st+'\nالمخزون وخدمات التوصيل والضمان:\nرقم الهاتف:\nالموقع الإلكتروني:\nيرجى إرفاق المستندات الرسمية للتحقق.')};
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addSudanSuppliers);else addSudanSuppliers();
-})();
-
-
-// Expand the supplier directory with additional Sudanese healthcare, food, construction, agriculture and parts suppliers.
-(()=> {
- 'use strict';
- function expandDirectory(){
-  const section=document.getElementById('sudanSuppliersDirectory');
-  if(!section||section.dataset.expanded==='yes')return;
-  const grid=section.querySelector('#supplierCards'), search=section.querySelector('#supplierSearch'), cat=section.querySelector('#supplierCategory');
-  if(!grid||!cat)return;
-  const additions=[
-   {n:'DAL Medical Services',c:'الأدوية والأجهزة الطبية',d:'موزع للأدوية ومنتجات الرعاية الصحية والأجهزة الطبية؛ تذكر الشركة اتفاقيات توزيع لعلامات دوائية دولية.',u:'https://www.dalgroup.com/health-care/',v:'معلومات الشركة المنشورة'},
-   {n:'Shifak Trade & Services',c:'الأدوية والأجهزة الطبية',d:'توريد الأدوية والمستلزمات والأجهزة العلمية والطبية ومعدات المختبرات.',u:'https://shifak.com/',v:'معلومات الشركة المنشورة'},
-   {n:'Tabasheer Medical',c:'الأدوية والأجهزة الطبية',d:'تعمل في الأجهزة الطبية والمستهلكات والأدوية، وتعرض خدمات الدعم الفني وما بعد البيع.',u:'https://tabasheersd.com/',v:'معلومات الشركة المنشورة'},
-   {n:'Alara Pharmaceuticals',c:'الأدوية والأجهزة الطبية',d:'توريد الأدوية والمعدات والإمدادات الطبية، بما فيها حلول العناية الحرجة والغسيل الكلوي.',u:'https://alarapharmaceuticals.com/',v:'معلومات الشركة المنشورة'},
-   {n:'ORGA Industrade',c:'الأدوية والأجهزة الطبية',d:'استيراد وتوزيع منتجات دوائية وأجهزة ومستهلكات طبية.',u:'https://www.orgamedical.com/',v:'معلومات الشركة المنشورة'},
-   {n:'New Line Drugs & Chemicals',c:'الأدوية والأجهزة الطبية',d:'توريد الأدوية والأجهزة المعملية والتشخيصية والمكملات؛ وتذكر الشركة نشاطاً في تجارة الحبوب والمواد الغذائية أيضاً.',u:'https://newline-sd.com/about.php',v:'معلومات الشركة المنشورة'},
-   {n:'Landmark International',c:'الأدوية والأغذية والسلع الاستهلاكية',d:'تعمل في استيراد وتوزيع الأدوية والسلع الاستهلاكية، وتذكر تغطية توزيع عبر الولايات وموزعين فرعيين.',u:'https://www.landmarkint.com/pharmaceuticals-fmcg/',v:'معلومات الشركة المنشورة'},
-   {n:'Al-Abass United',c:'الأدوية والأجهزة الطبية',d:'توريد الأدوية واستيرادها وقطع غيار الأجهزة الطبية الحيوية؛ وتعرض فروعاً/نقاطاً في عدة مدن سودانية.',u:'https://alabass-united.com/',v:'معلومات الشركة المنشورة'},
-   {n:'Ahyaha Medical',c:'الأدوية والأجهزة الطبية',d:'الأدوية والأجهزة والمستهلكات الطبية وحلول التشخيص والمختبرات.',u:'https://www.ahyahamedical.com/',v:'معلومات الشركة المنشورة'},
-   {n:'Aroma Engineering',c:'قطع الغيار والزيوت والفلاتر',d:'تذكر الشركة توزيع منتجات زيوت وفلاتر وقطع غيار في السوق السوداني؛ تحقق من التفويض الحالي لكل علامة.',u:'https://www.aromaengineering.com/',v:'معلومات الشركة المنشورة'},
-   {n:'SUTRAC – DAL Group',c:'الزراعة والآليات وقطع الغيار',d:'معدات Caterpillar والآليات وخدمات الصيانة وقطع الغيار؛ تحقق من توفر الخدمة في ولايتك.',u:'https://sutrac.net/company/',v:'معلومات الشركة المنشورة'},
-   {n:'Mondial Motors',c:'الزراعة والآليات وقطع الغيار',d:'تعرض تمثيل علامات للشاحنات والمعدات والآليات مثل LOVOL وWEICHAI وSINOTRUK.',u:'https://www.mondial.sd/',v:'معلومات الشركة المنشورة'},
-   {n:'Duroob Trucks & Equipment',c:'الشاحنات وقطع الغيار',d:'تعلن تمثيل شاحنات SHACMAN وخدمات الصيانة وقطع الغيار في السودان.',u:'https://duroobgroup.com/',v:'معلومات الشركة المنشورة'},
-   {n:'Haramain Development',c:'مواد البناء',d:'توريد وتوزيع مواد البناء والسباكة؛ راجع الشركة لتأكيد العلامات والمخزون والتغطية الحالية.',u:'https://www.haramaindevelopment.com/',v:'معلومات الشركة المنشورة'}
-  ];
-  const existing=new Set([...grid.querySelectorAll('article h3')].map(x=>x.textContent.trim().toLowerCase()));
-  additions.forEach(x=>{
-   if(existing.has(x.n.toLowerCase()))return;
-   const card=document.createElement('article');card.dataset.search=(x.n+' '+x.c+' '+x.d).toLowerCase();card.dataset.category=x.c;
-   card.style.cssText='border:1px solid var(--line);border-radius:13px;padding:13px;min-width:0';
-   card.innerHTML='<span class="promo-tag">'+x.c+'</span><h3 style="margin:10px 0 7px">'+x.n+'</h3><p class="muted" style="line-height:1.8;margin:0 0 10px">'+x.d+'</p><small class="muted">'+x.v+'</small><br><a class="soft" href="'+x.u+'" target="_blank" rel="noopener" style="display:inline-flex;padding:9px 12px;border-radius:9px;text-decoration:none;margin-top:9px">الموقع / المصدر</a>';
-   grid.append(card);
-  });
-  const categories=[...new Set([...grid.querySelectorAll('article')].map(x=>x.dataset.category).filter(Boolean))];
-  categories.forEach(x=>{if(![...cat.options].some(o=>o.value===x)){const o=document.createElement('option');o.value=x;o.textContent=x;cat.append(o)}});
-  let state=document.getElementById('supplierState');
-  if(!state){
-   state=document.createElement('select');state.id='supplierState';state.className='field';state.style.maxWidth='240px';
-   state.innerHTML='<option value="">اختر الولاية للاستفسار عن التغطية</option>'+['الخرطوم','الجزيرة','القضارف','كسلا','البحر الأحمر','نهر النيل','الشمالية','النيل الأبيض','النيل الأزرق','سنار','شمال كردفان','جنوب كردفان','غرب كردفان','شمال دارفور','جنوب دارفور','شرق دارفور','وسط دارفور','غرب دارفور'].map(s=>'<option>'+s+'</option>').join('');
-   const controls=search?.parentElement;if(controls)controls.append(state);
-  }
-  const note=document.createElement('div');note.className='notice';note.style.marginTop='12px';note.innerHTML='<b>التغطية الجغرافية:</b> اختر ولايتك عند التواصل مع المورد لتأكيد التوصيل والمخزون وخدمات ما بعد البيع. وجود الولاية في القائمة لا يعني أن كل شركة لديها فرع أو وكيل مثبت فيها. القطاعات التي لا تتوفر لها حالياً شركات موثقة كفاية، مثل بعض موردي الإلكترونيات والزراعة ومواد البناء، يمكن للشركات التسجيل لإضافتها بعد مراجعة المستندات.';
-  grid.insertAdjacentElement('afterend',note);
-  section.dataset.expanded='yes';
-  const filter=()=>{const q=(search?.value||'').trim().toLowerCase(),c=cat.value;grid.querySelectorAll('article').forEach(card=>{card.style.display=(!q||card.dataset.search.includes(q))&&(!c||card.dataset.category===c)?'':'none'})};
-  search?.addEventListener('input',filter);cat.addEventListener('change',filter);
-  const join=section.querySelector('#supplierJoinBtn');
-  if(join)join.onclick=()=>{const st=state?.value||'لم تحدد';location.href='mailto:Tasahelpromax@gmail.com?subject='+encodeURIComponent('طلب تسجيل مورد في Tasahel Pro Max')+'&body='+encodeURIComponent('اسم الشركة:\nالقطاع:\nالعلامات التجارية والوكالات:\nالولاية/الولايات التي تغطيها: '+st+'\nالمدن ونقاط التوزيع:\nرقم الهاتف:\nالموقع الإلكتروني:\nيرجى إرفاق السجل التجاري وخطابات الوكالة والتراخيص ذات الصلة.')};
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',expandDirectory);else expandDirectory();
 })();
