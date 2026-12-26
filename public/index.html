@@ -306,6 +306,56 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
 </style>
+
+<style id="catalog-display-upgrade">
+/* Clearer category, product and service-card presentation */
+#shop{padding-top:clamp(26px,4vw,52px)}
+#shop>.section-head{padding:18px 20px;margin-bottom:16px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(120deg,#fff,#f5effc);box-shadow:0 8px 24px #3510640b}
+#shop>.section-head h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.3px}
+#shop>.section-head .muted{line-height:1.8}
+#shop .filters{padding:13px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 5px 18px #3510640a}
+#shop .filters .field{min-height:48px;border-radius:12px}
+#shop #category{font-weight:700;color:#4c1d95;background-color:#faf7ff}
+#products.grid,#sellerAds.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;align-items:stretch}
+#products .card,#sellerAds .card{position:relative;display:flex;flex-direction:column;min-width:0;border:1px solid #e7ddf2;border-radius:19px;background:#fff;box-shadow:0 7px 22px #3510640c;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+#products .card:hover,#sellerAds .card:hover{transform:translateY(-5px);border-color:#c9b2e8;box-shadow:0 15px 32px #35106418}
+#products .product-art,#sellerAds .product-art{height:auto;aspect-ratio:4/3;min-height:145px;background:linear-gradient(145deg,#f5effc,#eee5f8);font-size:64px}
+#products .product-art img,#sellerAds .product-art img{width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+#products .card:hover .product-art img,#sellerAds .card:hover .product-art img{transform:scale(1.045)}
+#products .info,#sellerAds .info{display:flex;flex:1;flex-direction:column;gap:5px;padding:15px}
+#products .info h3,#sellerAds .info h3{font-size:16px;line-height:1.55;min-height:2.9em;margin:0;color:#28143d;overflow-wrap:anywhere}
+#products .info .muted,#sellerAds .info .muted{font-size:12px;background:#f4edfb;color:#68449a;border-radius:20px;padding:4px 9px;align-self:flex-start}
+#products .price,#sellerAds .price{font-size:19px;line-height:1.4;color:#5b21b6;margin:7px 0 4px}
+#products .review-line,#sellerAds .review-line{font-size:12px;min-height:22px}
+#products .info button,#sellerAds .info button{min-height:44px;border-radius:11px}
+#products .info button.primary,#sellerAds .info button.primary{margin-top:auto!important;background:linear-gradient(135deg,#7c3aed,#4c1d95);box-shadow:0 4px 12px #6d28d926}
+.store-map-grid{gap:17px}
+.store-map-card{border-radius:19px;padding:19px;background:linear-gradient(155deg,#fff 0%,#fbf8ff 100%);border-color:#e7ddf2;box-shadow:0 7px 22px #3510640c;transition:transform .2s ease,box-shadow .2s ease}
+.store-map-card:hover{transform:translateY(-4px);box-shadow:0 13px 28px #35106416}
+.store-map-card .map-icon{width:54px;height:54px;border-radius:17px;background:linear-gradient(135deg,#f1e8fc,#e6d8f7);font-size:27px}
+.store-map-card h3{font-size:16px;line-height:1.5}
+.store-map-card p{font-size:13px;line-height:1.9}
+.store-map-card button{border-radius:11px}
+.book-card,.benefits article{border-radius:17px;transition:transform .2s ease,box-shadow .2s ease}
+.book-card:hover,.benefits article:hover{transform:translateY(-3px);box-shadow:0 10px 24px #35106412}
+@media(max-width:900px){#products.grid,#sellerAds.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}}
+@media(max-width:650px){
+ #shop>.section-head{padding:14px;border-radius:15px}
+ #shop .filters{padding:10px;border-radius:14px}
+ #products.grid,#sellerAds.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #products .card,#sellerAds .card{border-radius:15px}
+ #products .product-art,#sellerAds .product-art{min-height:0;aspect-ratio:1/0.88}
+ #products .info,#sellerAds .info{padding:10px;gap:4px}
+ #products .info h3,#sellerAds .info h3{font-size:14px;min-height:3em}
+ #products .price,#sellerAds .price{font-size:16px}
+ #products .info button,#sellerAds .info button{font-size:12px;padding:9px 5px}
+ .store-map-grid{gap:9px}
+ .store-map-card{padding:12px;border-radius:14px}
+}
+@media(max-width:360px){#products.grid,#sellerAds.grid{gap:7px}#products .info,#sellerAds .info{padding:8px}}
+@media(prefers-reduced-motion:reduce){#products .card,#sellerAds .card,.store-map-card,.book-card,.benefits article{transition:none}}
+</style>
+
 </head>
 <body>
 <header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button type="button" class="notify-btn" id="languageToggle" onclick="toggleStoreLanguage()" aria-label="Switch language">English</button><button type="button" id="marketingAssistantBtn" data-open-marketing>🤖 مساعد التسويق</button><button onclick="scrollStoreMap()">خريطة المتجر</button><button onclick="scrollShop()">المتجر</button><button onclick="scrollBooks()">📚 مكتبة الكتب</button><button type="button" class="notify-btn" onclick="scrollBankApps()">🏦 تطبيقات البنوك</button><button type="button" class="notify-btn" onclick="window.open('https://result.sudani.sd/','_blank','noopener,noreferrer')">🎓 استخراج نتيجة الشهادة السودانية</button><button type="button" class="notify-btn" id="jobsBtn" onclick="openJobs()">💼 الوظائف</button><button type="button" class="notify-btn" onclick="document.getElementById('foodPrices').scrollIntoView({behavior:'smooth'})">🛒 أسعار الغذاء</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button><button type="button" class="notify-btn" onclick="window.location.href='mailto:Tasahelpromax@gmail.com?subject=رسالة%20إلى%20إدارة%20Tasahel%20Pro%20Max&body=مرحباً%20إدارة%20تساهل%20برو%20ماكس،%0A%0Aموضوع%20الرسالة:%20%0A%0Aتفاصيل%20الرسالة:%20%0A'">✉️ مراسلة الإدارة</button></nav></header>
