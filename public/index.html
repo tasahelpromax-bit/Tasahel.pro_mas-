@@ -252,7 +252,7 @@ body{background:linear-gradient(180deg,#fbf8ff 0%,#f5effc 100%);color:var(--ink)
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button type="button" class="notify-btn" id="languageToggle" onclick="toggleStoreLanguage()" aria-label="Switch language">English</button><button type="button" id="marketingAssistantBtn" data-open-marketing>🤖 مساعد التسويق</button><button onclick="scrollStoreMap()">خريطة المتجر</button><button onclick="scrollShop()">المتجر</button><button onclick="scrollBooks()">📚 مكتبة الكتب</button><button type="button" class="notify-btn" onclick="window.open('https://result.sudani.sd/','_blank','noopener,noreferrer')">🎓 استخراج نتيجة الشهادة السودانية</button><button type="button" class="notify-btn" id="jobsBtn" onclick="openJobs()">💼 الوظائف</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button><button type="button" class="notify-btn" onclick="window.location.href='mailto:Tasahelpromax@gmail.com?subject=رسالة%20إلى%20إدارة%20Tasahel%20Pro%20Max&body=مرحباً%20إدارة%20تساهل%20برو%20ماكس،%0A%0Aموضوع%20الرسالة:%20%0A%0Aتفاصيل%20الرسالة:%20%0A'">✉️ مراسلة الإدارة</button></nav></header>
+<header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button type="button" class="notify-btn" id="languageToggle" onclick="toggleStoreLanguage()" aria-label="Switch language">English</button><button type="button" id="marketingAssistantBtn" data-open-marketing>🤖 مساعد التسويق</button><button onclick="scrollStoreMap()">خريطة المتجر</button><button onclick="scrollShop()">المتجر</button><button onclick="scrollBooks()">📚 مكتبة الكتب</button><button type="button" class="notify-btn" onclick="window.open('https://result.sudani.sd/','_blank','noopener,noreferrer')">🎓 استخراج نتيجة الشهادة السودانية</button><button type="button" class="notify-btn" id="jobsBtn" onclick="openJobs()">💼 الوظائف</button><button type="button" class="notify-btn" onclick="document.getElementById('foodPrices').scrollIntoView({behavior:'smooth'})">🛒 أسعار الغذاء</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button><button type="button" class="notify-btn" onclick="window.location.href='mailto:Tasahelpromax@gmail.com?subject=رسالة%20إلى%20إدارة%20Tasahel%20Pro%20Max&body=مرحباً%20إدارة%20تساهل%20برو%20ماكس،%0A%0Aموضوع%20الرسالة:%20%0A%0Aتفاصيل%20الرسالة:%20%0A'">✉️ مراسلة الإدارة</button></nav></header>
 
 <section class="market-panel" id="marketInfo" aria-label="الوقت المحلي وأسعار العملات">
  <div class="market-card">
@@ -399,6 +399,20 @@ body{background:linear-gradient(180deg,#fbf8ff 0%,#f5effc 100%);color:var(--ink)
 
 
 
+
+<section class="market-panel" id="foodPrices" aria-label="أسعار السلع الغذائية حسب السوق في السودان">
+ <div class="market-card">
+  <div class="market-top"><div><h2 style="margin:0 0 6px">🛒 أسعار السلع الغذائية حسب المنطقة في السودان</h2><div class="muted">مقارنة محلية للسلع الأساسية في 12 سوقاً — بالجنيه السوداني</div><div class="muted" style="font-size:12px;margin-top:5px">تاريخ النشرة المرجعية: 10 ديسمبر 2026 · ليست أسعاراً لحظية</div></div><span class="promo-tag">مصدر منشور</span></div>
+  <div class="notice">اختر السوق لعرض أسعار اللبن والسكر والزيت والدقيق والعدس والأرز والبصل والبيض كما وردت في النشرة. تختلف وحدات بعض السلع بين الأسواق؛ لذلك نعرض الوحدة الأصلية ولا نحوّلها أو نفترض أنها متطابقة. الأسعار تتغير حسب التوفر والنقل والجودة.</div>
+  <div class="market-tools" style="grid-template-columns:1fr 1fr">
+   <label>المنطقة / السوق<select class="field" id="foodMarketSelect" onchange="renderFoodPrices()"><option value="أم درمان">أم درمان</option><option value="الخرطوم">الخرطوم</option><option value="الجزيرة">الجزيرة</option><option value="الدويم">الدويم</option><option value="سنار">سنار</option><option value="القضارف">القضارف</option><option value="كسلا">كسلا</option><option value="بورتسودان">بورتسودان</option><option value="عطبرة">عطبرة</option><option value="الأبيض">الأبيض</option><option value="كادقلي">كادقلي</option><option value="نيالا">نيالا</option></select></label>
+   <label>السلعة<select class="field" id="foodCommoditySelect" onchange="renderFoodPrices()"><option value="">كل السلع</option><option>لبن</option><option>سكر</option><option>زيت</option><option>دقيق</option><option>عدس</option><option>أرز</option><option>بصل</option><option>بيض</option></select></label>
+  </div>
+  <div id="foodPriceTable" style="overflow-x:auto;margin-top:14px" aria-live="polite"></div>
+  <p id="foodPriceStatus" class="market-note">السوق المختار: أم درمان · مصدر النشرة: أتر، العدد 149، 10 ديسمبر 2026.</p>
+  <p class="market-note">المصدر الأصلي: <a href="https://atarnetwork.com/wp-content/uploads/2026/12/ATAR-%D8%A7%D9%84%D9%85%D9%84%D8%AD%D9%82-%D8%A7%D9%84%D8%A7%D9%82%D8%AA%D8%B5%D8%A7%D8%AF%D9%8A-149.pdf#page=15" target="_blank" rel="noopener noreferrer">نشرة أتر — صفحة 15، جدول المواد التموينية ↗</a>. لا تتوفر في هذه النشرة بيانات لكل الولايات الـ18؛ ستظهر الأسواق التي وردت لها أرقام فقط.</p>
+ </div>
+</section>
 
 <section class="result-panel" id="sudanCertificateResult" aria-label="استخراج نتيجة الشهادة السودانية">
  <div class="result-card">
@@ -1206,7 +1220,36 @@ async function generateMarketing(event){
  finally{button.disabled=false;button.textContent='✨ أنشئ المحتوى التسويقي'}
 }
 
+
+/* Food prices by market — Atar weekly bulletin, 10 Dec 2026 */
+const sudanFoodPrices = {
+ "سنار":[["لبن","3,500","رطل"],["سكر","10,000","كيلو"],["زيت","15,000","رطل"],["دقيق","10,000","كيلو"],["عدس","14,000","كيلو"],["أرز","11,000","كيلو"],["بصل","30,000","ملوة"],["بيض","2,000","حبة"]],
+ "الأبيض":[["لبن","6,000","رطل"],["سكر","7,500","كيلو"],["زيت","20,000","رطل"],["دقيق","10,000","كيلو"],["عدس","14,000","كيلو"],["أرز","14,000","كيلو"],["بصل","32,000","ملوة"],["بيض","2,000","حبة"]],
+ "كادقلي":[["لبن","14,000","رطل"],["سكر","12,000","كيلو"],["زيت","20,000","رطل"],["دقيق","14,000","كيلو"],["عدس","16,000","كيلو"],["أرز","15,000","كيلو"],["بصل","48,000","ملوة"],["بيض","3,000","حبة"]],
+ "الخرطوم":[["لبن","4,500","رطل"],["سكر","10,000","كيلو"],["زيت","12,000","رطل"],["دقيق","12,000","كيلو"],["عدس","12,000","كيلو"],["أرز","12,000","كيلو"],["بصل","32,000","ملوة"],["بيض","1,500","حبة"]],
+ "كسلا":[["لبن","6,500","رطل"],["سكر","12,000","كيلو"],["زيت","18,000","رطل"],["دقيق","10,000","كيلو"],["عدس","15,000","كيلو"],["أرز","15,000","كيلو"],["بصل","8,000","ملوة"],["بيض","1,500","حبة"]],
+ "بورتسودان":[["لبن","7,000","رطل"],["سكر","11,000","كيلو"],["زيت","20,000","رطل"],["دقيق","10,000","كيلو"],["عدس","13,000","كيلو"],["أرز","16,000","كيلو"],["بصل","15,000","ملوة"],["بيض","1,600","حبة"]],
+ "الدويم":[["لبن","5,000","رطل"],["سكر","11,000","كيلو"],["زيت","24,000","رطل"],["دقيق","11,000","كيلو"],["عدس","14,000","كيلو"],["أرز","15,000","كيلو"],["بصل","29,000","ملوة"],["بيض","1,500","حبة"]],
+ "الجزيرة":[["لبن","4,000","رطل"],["سكر","12,000","كيلو"],["زيت","30,000","رطل"],["دقيق","11,500","كيلو"],["عدس","12,000","كيلو"],["أرز","14,000","كيلو"],["بصل","14,000","ملوة"],["بيض","2,250","حبة"]],
+ "أم درمان":[["لبن","5,000","رطل"],["سكر","10,000","كيلو"],["زيت","13,000","رطل"],["دقيق","12,000","كيلو"],["عدس","14,000","كيلو"],["أرز","13,000","كيلو"],["بصل","20,000","ملوة"],["بيض","1,500","حبة"]],
+ "عطبرة":[["لبن","8,000","رطل"],["سكر","12,000","كيلو"],["زيت","20,000","رطل"],["دقيق","12,000","كيلو"],["عدس","16,000","كيلو"],["أرز","14,000","كيلو"],["بصل","15,000","ملوة"],["بيض","1,700","حبة"]],
+ "نيالا":[["لبن","2,000","رطل"],["سكر","7,500","كيلو"],["زيت","11,000","زجاجة"],["دقيق","12,000","كيلو"],["عدس","19,000","كيلو"],["أرز","15,000","كيلو"],["بصل","11,500","ملوة"],["بيض","2,000","حبة"]],
+ "القضارف":[["لبن","3,000","رطل"],["سكر","10,000","كيلو"],["زيت","10,000","زجاجة"],["دقيق","24,000","ملوة"],["عدس","10,000","كيلو"],["أرز","10,000","كيلو"],["بصل","3,500","رطل"],["بيض","2,500","حبة"]]
+};
+function renderFoodPrices() {
+ const market = $('foodMarketSelect')?.value || 'أم درمان';
+ const commodity = $('foodCommoditySelect')?.value || '';
+ const rows = (sudanFoodPrices[market] || []).filter(r => !commodity || r[0] === commodity);
+ $('foodPriceTable').innerHTML = rows.length
+  ? '<table style="width:100%;min-width:360px;border-collapse:collapse;text-align:right"><thead><tr><th style="padding:10px;border-bottom:1px solid var(--line)">السلعة</th><th style="padding:10px;border-bottom:1px solid var(--line)">السعر (ج.س)</th><th style="padding:10px;border-bottom:1px solid var(--line)">الوحدة</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td style="padding:10px;border-bottom:1px solid var(--line)">' + r[0] + '</td><td style="padding:10px;border-bottom:1px solid var(--line);font-weight:800;color:var(--green2)">' + r[1] + '</td><td style="padding:10px;border-bottom:1px solid var(--line)">' + r[2] + '</td></tr>').join('') +
+    '</tbody></table>'
+  : '<div class="empty">لا توجد بيانات مطابقة لهذا الاختيار.</div>';
+ $('foodPriceStatus').textContent = 'السوق المختار: ' + market + ' · الأسعار من نشرة 10 ديسمبر 2026 · العملة: الجنيه السوداني. هذه لقطة تاريخية وليست تسعيرة اليوم.';
+}
+
 initSudanUniversities();
+renderFoodPrices();
 loadSudanPrayerTimes();setInterval(loadSudanPrayerTimes,60*60*1000);
 loadStore();loadBooks();updateCount();
 </script><script src="/video-ads.js" defer></script><script src="/store-enhancements.js" defer></script><script src="/loyalty.js" defer></script><script src="/language.js" defer></script>
