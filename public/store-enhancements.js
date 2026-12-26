@@ -270,7 +270,6 @@ window.addEventListener('load',()=>{const notify=document.getElementById('notify
    {n:'Alshemoa Engineering',c:'معدات هندسية وطبية وصناعية',d:'شركة هندسية سودانية تعلن شراكات وتوزيعاً مع مصنعين دوليين في قطاعات متعددة.',u:'https://alsheeng.com/',p:''},
    {n:'Elhassan Holding / Elsafwa Engineering',c:'معدات زراعية ومركبات',d:'موقع Sonalika يعرّف Elhassan Holding كموزع السودان؛ كما تعرض المجموعة نشاطها في المركبات والمعدات الزراعية.',u:'https://international.sonalika.com/sudan/about-distributor/',p:''},
    {n:'DAL Medical Services',c:'مستلزمات ومنتجات طبية',d:'شركة خدمات وتوزيع طبي ضمن مجموعة DAL؛ يُرجى التأكد من توفر المنتج والتراخيص قبل الطلب.',u:'https://www.dalgroup.com/',p:'+249 18 359 5400'},
-   {n:'Adiyat Marketing & Distribution',c:'تسويق وتوزيع السلع الاستهلاكية',d:'شركة توزيع وتسويق تعمل في السودان؛ تحقق من العلامات والوكالات الحالية مباشرة مع الشركة.',u:'https://www.adiyat.com/',p:'+249 15 665 7880'}
   ];
   const section=document.createElement('section');section.id='sudanSuppliersDirectory';section.className='market-panel';
   section.innerHTML='<div class="market-card">'+
