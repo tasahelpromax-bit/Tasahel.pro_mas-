@@ -228,6 +228,19 @@ body{background:linear-gradient(180deg,#fbf8ff 0%,#f5effc 100%);color:var(--ink)
   </div>
   <p class="market-note">المصدر: Rate Sudan — بيانات يومية مفتوحة بترخيص CC BY 4.0. الأسعار استرشادية وليست عرض بيع أو شراء ملزماً، وقد تختلف حسب المدينة والمبلغ ومقدم الخدمة. <a href="https://ratesudan.com/data" target="_blank" rel="noopener">منهجية ومصدر البيانات</a></p>
  </div>
+ <div class="market-card" id="goldPrices" style="margin-top:12px">
+  <div class="market-top">
+   <div><h2 style="margin:0 0 6px">🪙 أسعار الذهب في السودان</h2><div class="muted">السعر الاسترشادي للجرام بالجنيه السوداني حسب العيار</div><div id="goldUpdated" class="muted" style="font-size:12px;margin-top:5px" role="status" aria-live="polite">جارٍ جلب سعر الذهب...</div></div>
+   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="promo-tag">سعر عالمي محوّل</span><button class="soft" type="button" onclick="loadGoldPrice()">↻ تحديث الذهب</button></div>
+  </div>
+  <div id="goldRateGrid" class="market-grid"><div class="market-rate">جارٍ تحميل أسعار الذهب...</div></div>
+  <div class="market-tools">
+   <label>وزن الذهب بالجرام<input class="field" id="goldWeight" type="number" min="0" step="any" value="1" oninput="calculateGoldValue()"></label>
+   <label>العيار<select class="field" id="goldKarat" onchange="calculateGoldValue()"><option value="24">24 قيراط</option><option value="22">22 قيراط</option><option value="21" selected>21 قيراط</option><option value="18">18 قيراط</option><option value="14">14 قيراط</option></select></label>
+   <div class="market-result" id="goldValue" aria-live="polite">بانتظار الأسعار</div>
+  </div>
+  <p class="market-note">السعر محسوب من سعر الذهب الفوري العالمي للأونصة بالدولار، ثم محوّل بسعر الدولار المعروض في قسم العملات. لا يشمل المصنعية أو الضرائب أو هامش الصائغ، وقد يختلف عن سعر السوق المحلي. يُرجى التأكد من الصائغ قبل البيع أو الشراء. المصدر: <a href="https://gold-api.com/docs" target="_blank" rel="noopener">Gold API</a>.</p>
+ </div>
 </section>
 
 <section class="weather-panel" id="weatherInfo" aria-label="الطقس ودرجات الحرارة">
@@ -722,12 +735,41 @@ function renderMarketRates(payload){
  const select=$('fxCurrency'),current=select.value,opts=[...rates.keys()];select.innerHTML=opts.map(c=>'<option value="'+c+'">'+(fxCurrencyNames[c]||c)+' '+c+'</option>').join('');if(opts.includes(current))select.value=current;
  $('currencyUpdated').textContent='آخر تحديث: '+(payload?.source_updated_at??payload?.updated_at??payload?.fetched_at??payload?.date??'وقت التحديث غير محدد')+' · Rate Sudan';calculateFx();
 }
+let latestGoldRates={};
+function calculateGoldValue(){
+ const weight=Math.max(0,Number($('goldWeight')?.value)||0),karat=String($('goldKarat')?.value||'21'),rate=latestGoldRates[karat];
+ $('goldValue').textContent=Number.isFinite(rate)?new Intl.NumberFormat('ar',{maximumFractionDigits:2}).format(weight*rate)+' جنيه سوداني تقريباً':'لا تتوفر أسعار الذهب حالياً';
+}
+async function loadGoldPrice(){
+ const status=$('goldUpdated');status.textContent='جارٍ تحديث سعر الذهب العالمي...';
+ try{
+  const response=await fetch('https://api.gold-api.com/price/XAU',{headers:{Accept:'application/json'},cache:'no-store'});
+  if(!response.ok)throw new Error('تعذر الاتصال بمصدر الذهب');
+  const data=await response.json(),usdOunce=Number(data.price),usdRate=Number(fxSellRates.USD);
+  if(!(usdOunce>0))throw new Error('سعر الذهب الوارد غير صالح');
+  if(!(usdRate>0))throw new Error('سعر الدولار غير متاح؛ حدّث أسعار العملات أولاً');
+  const pureGram=usdOunce/31.1034768*usdRate;
+  const karats=[24,22,21,18,14];
+  latestGoldRates={};
+  karats.forEach(k=>latestGoldRates[String(k)]=pureGram*k/24);
+  const fmt=n=>new Intl.NumberFormat('ar',{maximumFractionDigits:2}).format(n);
+  $('goldRateGrid').innerHTML=karats.map(k=>'<div class="market-rate"><b>عيار '+k+'</b><span>'+fmt(latestGoldRates[String(k)])+' جنيه / جرام</span></div>').join('');
+  const stamp=data.updatedAt?new Date(data.updatedAt):new Date();
+  $('goldUpdated').textContent='آخر تحديث للمصدر: '+stamp.toLocaleString('ar-SD',{timeZone:'Africa/Khartoum',dateStyle:'medium',timeStyle:'short'})+' · سعر الدولار المستخدم: '+fmt(usdRate)+' جنيه';
+  calculateGoldValue();
+ }catch(error){
+  status.textContent='تعذر تحديث الذهب: '+(error.message||'خطأ غير معروف')+'. لا تعتمد على أسعار قديمة.';
+  $('goldRateGrid').innerHTML='<div class="market-rate">أسعار الذهب غير متاحة مؤقتاً. حاول التحديث لاحقاً.</div>';
+  latestGoldRates={};calculateGoldValue();
+ }
+}
+
 async function loadCurrencyRates(){
  const status=$('currencyUpdated');status.textContent='جارٍ جلب أحدث الأسعار...';
- try{const response=await fetch(API+'/currency-rates',{headers:{Accept:'application/json'},cache:'no-store'});const data=await response.json();if(!response.ok)throw new Error(data.error||'تعذر جلب الأسعار');renderMarketRates(data)}
+ try{const response=await fetch(API+'/currency-rates',{headers:{Accept:'application/json'},cache:'no-store'});const data=await response.json();if(!response.ok)throw new Error(data.error||'تعذر جلب الأسعار');renderMarketRates(data);loadGoldPrice()}
  catch(error){status.textContent='تعذر تحديث الأسعار الآن؛ لا تستخدم الأسعار القديمة للتداول. '+(error.message||'');$('marketRates').innerHTML='<div class="market-rate">بيانات الأسعار غير متاحة مؤقتاً. حاول التحديث لاحقاً.</div>';Object.keys(fxSellRates).forEach(k=>delete fxSellRates[k]);calculateFx()}
 }
-updateSudanClock();setInterval(updateSudanClock,1000);loadCurrencyRates();setInterval(loadCurrencyRates,10*60*1000);
+updateSudanClock();setInterval(updateSudanClock,1000);loadCurrencyRates();setInterval(loadCurrencyRates,10*60*1000);setInterval(loadGoldPrice,5*60*1000);
 
  
 function openMarketingAssistant(){
