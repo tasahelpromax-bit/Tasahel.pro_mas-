@@ -165,6 +165,7 @@ const orderSubmitLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, stan
 const orderLookupLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'محاولات كثيرة للتحقق. انتظر 15 دقيقة ثم حاول مجدداً.' } });
 const sellerRegisterLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false });
 const videoAdSubmitLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false });
+const supplierInquiryLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'وصلت إلى الحد المسموح لطلبات التوريد. حاول لاحقاً.' } });
 const videoEventLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false });
 
 const pool = new Pool({
@@ -267,6 +268,14 @@ async function initDb() {
   await pool.query('CREATE INDEX IF NOT EXISTS affiliate_commissions_status_idx ON affiliate_commissions(status,created_at DESC)');
   await pool.query(`CREATE TABLE IF NOT EXISTS jobs (id BIGSERIAL PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', job_type TEXT NOT NULL DEFAULT 'عن بُعد', location TEXT NOT NULL DEFAULT '', contact_email TEXT NOT NULL DEFAULT '', active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
   await pool.query('CREATE INDEX IF NOT EXISTS jobs_active_created_idx ON jobs(active,created_at DESC)');
+  await pool.query(`CREATE TABLE IF NOT EXISTS supplier_inquiries (
+    id BIGSERIAL PRIMARY KEY, customer_name TEXT NOT NULL, phone TEXT NOT NULL,
+    sector TEXT NOT NULL, item_details TEXT NOT NULL, quantity TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','contacted','closed')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query('CREATE INDEX IF NOT EXISTS supplier_inquiries_status_created_idx ON supplier_inquiries(status,created_at DESC)');
 
 
   // Log non-secret database identity after schema initialization to diagnose
@@ -769,6 +778,23 @@ app.delete('/api/admin/jobs/:id',adminOnly,async(req,res)=>{
   const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'رقم الوظيفة غير صالح'});
   try{const r=await pool.query('DELETE FROM jobs WHERE id=$1',[id]);if(!r.rowCount)return res.status(404).json({error:'الوظيفة غير موجودة'});res.json({ok:true})}
   catch(_){res.status(500).json({error:'تعذر حذف الوظيفة'});}
+});
+
+app.post('/api/supplier-inquiries',supplierInquiryLimiter,async(req,res)=>{
+  const customer_name=cleanText(req.body?.customer_name,100),phone=cleanText(req.body?.phone,30),sector=cleanText(req.body?.sector,80),item_details=cleanText(req.body?.item_details,1200),quantity=cleanText(req.body?.quantity,100),state=cleanText(req.body?.state,80),notes=cleanText(req.body?.notes,1000);
+  if(customer_name.length<2||!/^[-+() 0-9]{7,30}$/.test(phone)||sector.length<2||item_details.length<5)return res.status(400).json({error:'يرجى إدخال الاسم ورقم هاتف صحيح والقطاع وتفاصيل السلعة المطلوبة.'});
+  try{const {rows}=await pool.query('INSERT INTO supplier_inquiries(customer_name,phone,sector,item_details,quantity,state,notes) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,created_at',[customer_name,phone,sector,item_details,quantity,state,notes]);res.status(201).json({ok:true,id:rows[0].id,created_at:rows[0].created_at,message:'تم استلام طلب التوريد. ستتواصل معك الإدارة بعد مراجعته.'});}
+  catch(_){res.status(500).json({error:'تعذر إرسال طلب التوريد حالياً.'});}
+});
+app.get('/api/admin/supplier-inquiries',adminOnly,async(_req,res)=>{
+  try{const {rows}=await pool.query("SELECT id,customer_name,phone,sector,item_details,quantity,state,notes,status,created_at,updated_at FROM supplier_inquiries ORDER BY CASE status WHEN 'new' THEN 0 WHEN 'contacted' THEN 1 ELSE 2 END,created_at DESC");res.set('Cache-Control','no-store');res.json(rows);}
+  catch(_){res.status(500).json({error:'تعذر تحميل طلبات التوريد.'});}
+});
+app.patch('/api/admin/supplier-inquiries/:id',adminOnly,async(req,res)=>{
+  const id=Number(req.params.id),status=req.body?.status;
+  if(!Number.isSafeInteger(id)||id<1||!['new','contacted','closed'].includes(status))return res.status(400).json({error:'بيانات تحديث طلب التوريد غير صالحة.'});
+  try{const {rows}=await pool.query('UPDATE supplier_inquiries SET status=$2,updated_at=NOW() WHERE id=$1 RETURNING id,status,updated_at',[id,status]);if(!rows.length)return res.status(404).json({error:'طلب التوريد غير موجود.'});res.json(rows[0]);}
+  catch(_){res.status(500).json({error:'تعذر تحديث حالة طلب التوريد.'});}
 });
 
 app.get('/api/settings',async(_req,res)=>{
