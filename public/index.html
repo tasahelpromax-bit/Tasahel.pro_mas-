@@ -193,12 +193,25 @@ body{background:linear-gradient(180deg,#fbf8ff 0%,#f5effc 100%);color:var(--ink)
 .card,.book-library,.market-card,.benefits article{box-shadow:0 5px 20px #35106412}
 @media(prefers-reduced-motion:no-preference){.hero{background-size:cover}.primary,.install-btn{transition:filter .2s,transform .2s}.primary:hover{filter:brightness(1.08)}}
 
+
+/* Store map 2.0 — responsive service directory */
+.store-map{padding-top:28px;padding-bottom:28px}
+.store-map-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+.store-map-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:0 5px 20px #35106412;display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.store-map-card .map-icon{width:46px;height:46px;border-radius:14px;background:#f1e8fc;display:grid;place-items:center;font-size:24px;margin-bottom:10px}
+.store-map-card h3{margin:0 0 7px;font-size:17px;color:var(--green)}
+.store-map-card p{font-size:13px;line-height:1.8;color:var(--muted);margin:0 0 14px;flex:1}
+.store-map-card button{width:100%;margin-top:7px;min-height:44px}
+@media(max-width:900px){.store-map-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.store-map{padding:22px 12px}.store-map-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.store-map-card{padding:12px;border-radius:13px}.store-map-card h3{font-size:14px}.store-map-card p{font-size:12px}}
+@media(max-width:360px){.store-map-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button type="button" class="notify-btn" id="languageToggle" onclick="toggleStoreLanguage()" aria-label="Switch language">English</button><button type="button" id="marketingAssistantBtn" data-open-marketing>🤖 مساعد التسويق</button><button onclick="scrollShop()">المتجر</button><button onclick="scrollBooks()">📚 مكتبة الكتب</button><button type="button" class="notify-btn" id="jobsBtn" onclick="openJobs()">💼 الوظائف</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button><button type="button" class="notify-btn" onclick="window.location.href='mailto:Tasahelpromax@gmail.com?subject=رسالة%20إلى%20إدارة%20Tasahel%20Pro%20Max&body=مرحباً%20إدارة%20تساهل%20برو%20ماكس،%0A%0Aموضوع%20الرسالة:%20%0A%0Aتفاصيل%20الرسالة:%20%0A'">✉️ مراسلة الإدارة</button></nav></header>
+<header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button type="button" class="notify-btn" id="languageToggle" onclick="toggleStoreLanguage()" aria-label="Switch language">English</button><button type="button" id="marketingAssistantBtn" data-open-marketing>🤖 مساعد التسويق</button><button onclick="scrollStoreMap()">خريطة المتجر</button><button onclick="scrollShop()">المتجر</button><button onclick="scrollBooks()">📚 مكتبة الكتب</button><button type="button" class="notify-btn" id="jobsBtn" onclick="openJobs()">💼 الوظائف</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button><button type="button" class="notify-btn" onclick="window.location.href='mailto:Tasahelpromax@gmail.com?subject=رسالة%20إلى%20إدارة%20Tasahel%20Pro%20Max&body=مرحباً%20إدارة%20تساهل%20برو%20ماكس،%0A%0Aموضوع%20الرسالة:%20%0A%0Aتفاصيل%20الرسالة:%20%0A'">✉️ مراسلة الإدارة</button></nav></header>
 
-<section class="market-panel" aria-label="الوقت المحلي وأسعار العملات">
+<section class="market-panel" id="marketInfo" aria-label="الوقت المحلي وأسعار العملات">
  <div class="market-card">
   <div class="market-top">
    <div><h2 style="margin:0 0 6px">🕒 الوقت المحلي في السودان</h2><div class="muted">توقيت الخرطوم · Africa/Khartoum</div></div>
@@ -217,7 +230,7 @@ body{background:linear-gradient(180deg,#fbf8ff 0%,#f5effc 100%);color:var(--ink)
  </div>
 </section>
 
-<section class="weather-panel" aria-label="الطقس ودرجات الحرارة">
+<section class="weather-panel" id="weatherInfo" aria-label="الطقس ودرجات الحرارة">
  <div class="weather-card">
   <div class="weather-head">
    <div><h2 style="margin:0 0 6px">🌤️ الطقس ودرجات الحرارة</h2><div class="muted" id="weatherPlace">الطقس في الخرطوم، السودان</div></div>
@@ -241,6 +254,21 @@ body{background:linear-gradient(180deg,#fbf8ff 0%,#f5effc 100%);color:var(--ink)
 
 <section class="hero"><div class="hero-content"><div class="eyebrow">TASAHEL PRO MAX • ONLINE STORE</div><h1>تسوّق بسهولة،<br>واختر ما يناسبك</h1><p>وجهتك للتسوق من داخل السودان وخارجه. اكتشف المنتجات، أرسل طلبك بسهولة، واختر الدفع عبر بنكك أو تواصل معنا لتأكيد التفاصيل.</p><div class="hero-actions"><button class="gold" onclick="scrollShop()">ابدأ التسوق الآن ←</button><button class="soft" onclick="showCart()">عرض السلة</button></div></div></section>
 <section class="promo" aria-label="عرض الإعلان المجاني"><div class="promo-inner"><div><span class="promo-tag">عرض لفترة محدودة</span><h2>🎁 أعلن عن منتجاتك مجاناً لمدة 30 يوماً!</h2><p>للتجار وأصحاب المشاريع: اعرض منتجاتك وصورها وأسعارها في Tasahel Pro Max، واستقبل طلبات العملاء من داخل السودان وخارجه. تواصل مع إدارة المتجر لتسجيل منتجاتك والاستفادة من العرض.</p></div><button onclick="sellerRegistrationForm()">استفد من العرض الآن</button></div></section>
+<section class="store-map wrap" id="storeMap" aria-labelledby="storeMapTitle">
+ <div class="section-head"><div><span class="promo-tag">TASAHEL PRO MAX 2.0</span><h2 id="storeMapTitle">خريطة المنظومة التجارية</h2><p class="muted">كل خدمات المتجر في مكان واحد — اختر القسم الذي تريد الوصول إليه.</p></div></div>
+ <div class="store-map-grid">
+  <article class="store-map-card"><div class="map-icon">🛍️</div><h3>تسوق المنتجات</h3><p>تصفح الأقسام وابحث عن المنتجات وأضفها إلى سلتك.</p><button class="primary" type="button" onclick="scrollShop()">دخول المتجر</button></article>
+  <article class="store-map-card"><div class="map-icon">🏪</div><h3>بوابة التجار</h3><p>أرسل طلب تسجيل متجرك واستفد من الإعلان المجاني لمدة 30 يوماً بعد موافقة الإدارة.</p><button class="primary" type="button" onclick="sellerRegistrationForm()">تسجيل متجر</button></article>
+  <article class="store-map-card"><div class="map-icon">🛒</div><h3>سلة المشتريات</h3><p>راجع المنتجات التي اخترتها وانتقل لإتمام الطلب.</p><button class="soft" type="button" onclick="showCart()">فتح السلة</button></article>
+  <article class="store-map-card"><div class="map-icon">📦</div><h3>تتبع الطلبات</h3><p>تابع حالة طلبك باستخدام رقم الطلب ورقم الهاتف.</p><button class="soft" type="button" onclick="trackOrderForm()">تتبع طلب</button></article>
+  <article class="store-map-card"><div class="map-icon">🤖</div><h3>مساعد التسوق</h3><p>اعثر على المنتجات المناسبة وفق احتياجك والقسم والميزانية.</p><button class="soft" type="button" onclick="openShoppingAssistant()">ابدأ المساعدة</button></article>
+  <article class="store-map-card"><div class="map-icon">📚</div><h3>المكتبة الرقمية</h3><p>تصفح الكتب الإلكترونية المتاحة وحمّل ملفات PDF.</p><button class="soft" type="button" onclick="scrollBooks()">فتح المكتبة</button></article>
+  <article class="store-map-card"><div class="map-icon">💼</div><h3>الوظائف والفرص</h3><p>اطلع على الوظائف والفرص المنشورة في المتجر.</p><button class="soft" type="button" onclick="openJobs()">عرض الوظائف</button></article>
+  <article class="store-map-card"><div class="map-icon">🌤️</div><h3>الخدمات والمعلومات</h3><p>تابع أسعار العملات والطقس والتوقيت المحلي في السودان.</p><button class="soft" type="button" onclick="document.getElementById('marketInfo').scrollIntoView({behavior:'smooth'})">الأسعار والوقت</button><button class="soft" type="button" onclick="document.getElementById('weatherInfo').scrollIntoView({behavior:'smooth'})">الطقس</button></article>
+  <article class="store-map-card"><div class="map-icon">📣</div><h3>مساعد التسويق</h3><p>أنشئ أفكاراً ونصوصاً تسويقية لمنتجاتك وحملاتك.</p><button class="soft" type="button" data-open-marketing>فتح المساعد</button></article>
+  <article class="store-map-card"><div class="map-icon">⚙️</div><h3>إدارة المنظومة</h3><p>منطقة خاصة بإدارة المنتجات والطلبات والتجار والإعلانات والتقارير.</p><button class="soft" type="button" onclick="adminLogin()">دخول الإدارة</button></article>
+ </div>
+</section>
 <main class="wrap" id="shop"><div class="section-head"><div><h2>تسوّق منتجاتنا</h2><div class="muted">منتجات مختارة وتجربة شراء سهلة وآمنة</div></div><select id="currency" class="field" style="width:auto;min-width:150px" onchange="renderProducts()"><option value="SDG">الجنيه السوداني</option><option value="USD">الدولار الأمريكي</option></select></div>
 <div class="filters"><input id="search" class="field" placeholder="ابحث عن منتج..." oninput="renderProducts()"><select id="category" class="field" onchange="renderProducts()"><option value="">كل الأقسام</option><option>إلكترونيات</option><option>ملابس</option><option>منزل</option><option>خدمات</option><option>أخرى</option></select><button class="soft" type="button" onclick="$('imageSearchInput').click()">📷 بحث بالصورة</button><button class="primary" type="button" onclick="openShoppingAssistant()">🤖 مساعد التسوق</button><input id="imageSearchInput" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="searchProductsByImage(this)"></div><p class="muted" style="margin:6px 0 14px">اختر صورة من هاتفك للعثور على منتجات ذات صور وألوان متشابهة.</p>
 <div id="sellerAdsSection" style="margin:24px 0 30px;display:none"><h2>متاجر وبائعون مشاركون</h2><div id="sellerAds" class="grid"></div></div><div id="products" class="grid"><div class="empty">جارٍ تحميل المنتجات...</div></div>
@@ -300,6 +328,7 @@ function urlBase64ToUint8Array(value){const padding='='.repeat((4-value.length%4
 async function enableNotifications(){if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window)){alert('الإشعارات غير مدعومة في هذا المتصفح. افتح المتجر عبر Chrome على Android.');return}try{const permission=await Notification.requestPermission();if(permission!=='granted'){alert('لم يتم السماح بالإشعارات. فعّلها من إعدادات المتصفح.');return}const reg=swRegistration||await navigator.serviceWorker.ready;const keyData=await request('/push/public-key');let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(keyData.publicKey)});await request('/push/subscribe',{method:'POST',body:JSON.stringify({subscription:sub.toJSON()})});$('notifyBtn').textContent='الإشعارات مفعّلة';alert('تم تفعيل إشعارات Tasahel Pro Max على هذا الجهاز.');}catch(e){alert(e.message||'تعذر تفعيل الإشعارات. تحقق من إعدادات الخادم واتصال الإنترنت.')}}
 async function notifyOrder(orderId){if(Notification.permission!=='granted')return;try{const reg=swRegistration||await navigator.serviceWorker.ready;await reg.showNotification('تم استلام طلبك بنجاح',{body:'رقم طلبك #'+orderId+' — اضغط هنا لمتابعة المتجر.',icon:'/icon.svg',badge:'/icon.svg',tag:'order-'+orderId,data:{url:'/#shop'}})}catch(e){}}
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').then(r=>{swRegistration=r}).catch(()=>{}))}
+function scrollStoreMap(){$('storeMap')?.scrollIntoView({behavior:'smooth',block:'start'})}
 function scrollShop(){$('shop').scrollIntoView({behavior:'smooth'})}
 function openModal(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modal').classList.add('show')}
 function closeModal(){$('modal').classList.remove('show')}
