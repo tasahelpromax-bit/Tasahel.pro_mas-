@@ -38,7 +38,7 @@ section.innerHTML = `
   <label>الوقت المفضل<input name="time" type="time"></label>
   <label>عدد الركاب<input name="passengers" type="number" min="1" max="30" value="1" required></label>
   <label>مدة الإيجار (إن وجدت)<select name="duration"><option>غير محدد</option><option>مشوار واحد</option><option>يوم واحد</option><option>عدة أيام</option><option>أسبوع</option><option>شهر</option></select></label>
-  <label>رقم الهاتف للتواصل<input name="phone" type="tel" required maxlength="35" placeholder="رقمك مع مفتاح الدولة"></label>
+  <label>طريقة احتساب الأجرة<select name="fare_type"><option>أطلب عرض سعر من مقدم الخدمة</option><option>أجرة مشوار واحد</option><option>بالساعة</option><option>باليوم</option><option>بالأسبوع</option><option بالشهر</option></select></label>\n  <label>الميزانية أو الأجرة المتوقعة (اختياري)<input name="budget" maxlength="100" placeholder="مثال: 50,000 جنيه أو قابل للتفاوض"></label>\n  <label>رقم الهاتف للتواصل<input name="phone" type="tel" required maxlength="35" placeholder="رقمك مع مفتاح الدولة"></label>
   <label>نوع السيارة المفضل (اختياري)<input name="car" maxlength="100" placeholder="صالون، دفع رباعي، فان..."></label>
   <label class="tb-full">تفاصيل إضافية<textarea name="details" rows="3" maxlength="700" placeholder="الأمتعة، عدد الرحلات، متطلبات خاصة..."></textarea></label>
   <button class="tb-full" type="submit">إرسال طلب الحجز</button>
