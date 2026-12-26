@@ -6,10 +6,10 @@ const vm = require('node:vm');
 
 const htmlPath = 'public/index.html';
 const html = fs.readFileSync(htmlPath, 'utf8');
-const tags = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)];
+const tags = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
 const inlineScripts = tags.filter(([, attrs, body]) =>
-  !/\\bsrc\\s*=/i.test(attrs) &&
-  !/\\btype\\s*=\\s*["'](?:application\\/json|application\\/ld\\+json)["']/i.test(attrs) &&
+  !/\bsrc\s*=/i.test(attrs) &&
+  !/\btype\s*=\s*["'](?:application\/json|application\/ld\+json)["']/i.test(attrs) &&
   body.trim()
 );
 
