@@ -229,6 +229,14 @@ async function initDb() {
     CREATE TABLE IF NOT EXISTS store_settings (
       key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT ''
     );
+    CREATE TABLE IF NOT EXISTS site_analytics_events (
+      id BIGSERIAL PRIMARY KEY, visitor_id VARCHAR(64) NOT NULL,
+      event_type TEXT NOT NULL CHECK (event_type IN ('page_view','app_installed','install_prompt_accepted','ios_install_guide_opened')),
+      page_path TEXT NOT NULL DEFAULT '/', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS site_analytics_events_created_idx ON site_analytics_events(created_at DESC);
+    CREATE INDEX IF NOT EXISTS site_analytics_events_type_created_idx ON site_analytics_events(event_type, created_at DESC);
+    CREATE INDEX IF NOT EXISTS site_analytics_events_visitor_idx ON site_analytics_events(visitor_id, created_at DESC);
   `);
   await pool.query("ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT ''");
   await pool.query(`CREATE TABLE IF NOT EXISTS product_reviews (id BIGSERIAL PRIMARY KEY, product_id BIGINT NOT NULL REFERENCES products(id) ON DELETE CASCADE, customer_name TEXT NOT NULL, rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5), comment TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), reviewed_at TIMESTAMPTZ)`);
@@ -342,6 +350,24 @@ async function initDb() {
   console.info('Database startup diagnostic:', diagnostic.rows[0]);
 
 }
+
+
+const analyticsEventLimiter = rateLimit({ windowMs: 60 * 1000, limit: 40, standardHeaders: 'draft-7', legacyHeaders: false });
+app.post('/api/analytics/event', analyticsEventLimiter, async (req,res) => {
+  const visitorId=String(req.body?.visitor_id||''), eventType=String(req.body?.event_type||''), pagePath=String(req.body?.page_path||'/');
+  if(!/^[a-zA-Z0-9_-]{12,64}$/.test(visitorId)||!['page_view','app_installed','install_prompt_accepted','ios_install_guide_opened'].includes(eventType)||!pagePath.startsWith('/')||pagePath.length>180||pagePath.startsWith('/api'))return res.status(400).json({error:'بيانات الإحصائية غير صالحة'});
+  try{await pool.query('INSERT INTO site_analytics_events(visitor_id,event_type,page_path) VALUES($1,$2,$3)',[visitorId,eventType,pagePath]);res.status(202).json({ok:true});}
+  catch(_){res.status(503).json({error:'تعذر تسجيل الإحصائية'});}
+});
+app.get('/api/admin/analytics',adminOnly,async(req,res)=>{
+ const range=[7,30,90,365].includes(Number(req.query.range))?Number(req.query.range):7;
+ try{
+  const totals=await pool.query("SELECT COUNT(*) FILTER(WHERE event_type='page_view')::int AS page_views,COUNT(DISTINCT visitor_id) FILTER(WHERE event_type='page_view')::int AS unique_visitors,COUNT(*) FILTER(WHERE event_type='app_installed')::int AS app_installs,COUNT(*) FILTER(WHERE event_type='install_prompt_accepted')::int AS install_prompts,COUNT(*) FILTER(WHERE event_type='ios_install_guide_opened')::int AS ios_install_guides FROM site_analytics_events");
+  const period=await pool.query("SELECT COUNT(*) FILTER(WHERE event_type='page_view')::int AS page_views,COUNT(DISTINCT visitor_id) FILTER(WHERE event_type='page_view')::int AS unique_visitors,COUNT(*) FILTER(WHERE event_type='app_installed')::int AS app_installs,COUNT(*) FILTER(WHERE event_type='install_prompt_accepted')::int AS install_prompts,COUNT(*) FILTER(WHERE event_type='ios_install_guide_opened')::int AS ios_install_guides FROM site_analytics_events WHERE created_at>=NOW()-($1::int*INTERVAL '1 day')",[range]);
+  const daily=await pool.query("SELECT TO_CHAR(day,'YYYY-MM-DD') AS date,COALESCE(SUM(page_views),0)::int AS page_views,COALESCE(SUM(installs),0)::int AS installs FROM(SELECT DATE_TRUNC('day',created_at) AS day,COUNT(*) FILTER(WHERE event_type='page_view') AS page_views,COUNT(*) FILTER(WHERE event_type='app_installed') AS installs FROM site_analytics_events WHERE created_at>=NOW()-($1::int*INTERVAL '1 day') GROUP BY DATE_TRUNC('day',created_at)) days ORDER BY day DESC LIMIT 90",[range]);
+  res.set('Cache-Control','no-store');res.json({range,totals:totals.rows[0],period:period.rows[0],daily:daily.rows});
+ }catch(_){res.status(500).json({error:'تعذر تحميل إحصائيات المتجر'});}
+});
 
 function adminOnly(req,res,next) {
   const authorization = req.headers.authorization || '';
