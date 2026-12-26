@@ -158,10 +158,37 @@ img { height: auto; }
  .dialog { max-height: 94dvh; }
 }
 
+
+/* Sudanese diplomatic directory */
+#diplomaticDirectory{max-width:1180px;margin:26px auto;padding:0 17px}
+.diplomatic-wrap{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 4px 16px #173c2510}
+.diplomatic-head{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.diplomatic-kicker{color:#9a7022;font-weight:800;font-size:12px}
+.diplomatic-head h2{margin:7px 0;font-size:25px;color:var(--green)}
+.diplomatic-head p{margin:0;color:var(--muted);line-height:1.8;font-size:13px}
+.diplomatic-count{background:#edf4ef;border-radius:13px;padding:12px 20px;text-align:center;color:var(--green)}
+.diplomatic-count b{display:block;font-size:26px}.diplomatic-count span{font-size:12px}
+.diplomatic-controls{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin:18px 0}
+.diplomatic-controls input,.diplomatic-controls select{width:100%;padding:12px;border:1px solid var(--line);border-radius:11px;background:white;min-height:46px}
+.diplomatic-warning{background:#fff7e6;border:1px solid #ecd9a9;border-radius:11px;padding:12px;font-size:12px;line-height:1.9;color:#614b1c}
+.diplomatic-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:15px}
+.diplomatic-card{border:1px solid var(--line);border-radius:14px;padding:15px;background:#fbfcfb;min-width:0}
+.diplomatic-card h3{margin:8px 0;color:var(--green);font-size:17px}
+.diplomatic-card p{font-size:13px;line-height:1.8;margin:5px 0;overflow-wrap:anywhere}
+.diplomatic-card-top{display:flex;justify-content:space-between;align-items:center}
+.diplomatic-flag{font-size:23px}.diplomatic-type{background:#edf4ef;color:var(--green);border-radius:20px;padding:5px 9px;font-size:11px;font-weight:bold}
+.diplomatic-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.diplomatic-actions a,.diplomatic-sources a{color:#176348;text-decoration:none;font-weight:bold;font-size:12px}
+.diplomatic-actions a{background:#edf4ef;border-radius:9px;padding:9px}
+.diplomatic-sources{display:flex;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px;margin-top:18px;font-size:12px}
+.diplomatic-empty{grid-column:1/-1;text-align:center;padding:25px;color:var(--muted);background:#f7f9f7;border-radius:12px}
+@media(max-width:760px){.diplomatic-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#diplomaticDirectory{padding:0 10px}.diplomatic-wrap{padding:14px}.diplomatic-controls{grid-template-columns:1fr}.diplomatic-results{grid-template-columns:1fr}.diplomatic-head h2{font-size:21px}}
+
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button type="button" class="notify-btn" id="languageToggle" onclick="toggleStoreLanguage()" aria-label="Switch language">English</button><button type="button" id="marketingAssistantBtn" data-open-marketing>🤖 مساعد التسويق</button><button type="button" id="jobsNavBtn" onclick="openJobs()">💼 الوظائف</button><button onclick="scrollShop()">المتجر</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button></nav></header>
+<header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button type="button" class="notify-btn" id="languageToggle" onclick="toggleStoreLanguage()" aria-label="Switch language">English</button><button type="button" id="marketingAssistantBtn" data-open-marketing>🤖 مساعد التسويق</button><button type="button" id="jobsNavBtn" onclick="openJobs()">💼 الوظائف</button><button onclick="scrollShop()">المتجر</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button><button type="button" onclick="openDiplomaticDirectory()">🌍 السفارات والقنصليات</button></nav></header>
 
 <section class="market-panel" aria-label="الوقت المحلي وأسعار العملات">
  <div class="market-card">
@@ -210,6 +237,7 @@ img { height: auto; }
 <div class="filters"><input id="search" class="field" placeholder="ابحث عن منتج..." oninput="renderProducts()"><select id="category" class="field" onchange="renderProducts()"><option value="">كل الأقسام</option><option>إلكترونيات</option><option>ملابس</option><option>منزل</option><option>خدمات</option><option>أخرى</option></select></div>
 <div id="sellerAdsSection" style="margin:24px 0 30px;display:none"><h2>متاجر وبائعون مشاركون</h2><div id="sellerAds" class="grid"></div></div><div id="products" class="grid"><div class="empty">جارٍ تحميل المنتجات...</div></div>
 <div class="benefits"><article><b>🌍 تسوق من أي مكان</b><p class="muted">استقبل طلباتك من داخل السودان وخارجه.</p></article><article><b>💱 عملتان للشراء</b><p class="muted">اعرض الأسعار بالجنيه السوداني أو الدولار الأمريكي.</p></article><article><b>🏦 الدفع عبر بنكك</b><p class="muted">أرسل طلبك ثم أكّد التحويل وفق تعليمات المتجر.</p></article></div></main>
+<section id="diplomaticDirectory" aria-label="دليل السفارات والقنصليات السودانية"></section>
 <footer class="footer">© <span id="year"></span> Tasahel Pro Max — جميع الحقوق محفوظة</footer>
 <div class="modal" id="modal" onclick="if(event.target===this)closeModal()"><div class="dialog"><div class="dialog-head"><h2 id="modalTitle">المتجر</h2><button class="soft" onclick="closeModal()">إغلاق ✕</button></div><div id="modalBody"></div></div></div>
 <script>
@@ -587,5 +615,5 @@ async function openJobs(){
 }
 
 loadStore();updateCount();
-</script><script src="/video-ads.js" defer></script><script src="/store-enhancements.js" defer></script><script src="/loyalty.js" defer></script><script src="/language.js" defer></script>
+</script><script src="/video-ads.js" defer></script><script src="/store-enhancements.js" defer></script><script src="/loyalty.js" defer></script><script src="/language.js" defer></script><script src="/diplomatic-directory.js" defer></script>
 </body></html>
