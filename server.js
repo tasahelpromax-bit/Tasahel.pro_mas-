@@ -17,10 +17,11 @@ app.use(helmet());
 const standardJsonParser = express.json({ limit: '2mb', strict: true });
 const bookJsonParser = express.json({ limit: '70mb', strict: true });
 app.use((req, res, next) => {
-  const parser = req.method === 'POST' && req.path === '/api/admin/books'
-    ? bookJsonParser
-    : standardJsonParser;
-  parser(req, res, next);
+  if (req.method === 'POST' && req.path === '/api/admin/books') {
+    // Authenticate before buffering a potentially large PDF payload.
+    return adminOnly(req, res, () => bookJsonParser(req, res, next));
+  }
+  return standardJsonParser(req, res, next);
 });
 const nodemailer = require('nodemailer');
 const ALERT_EMAIL = process.env.ALERT_EMAIL || 'Tasahelpromax@gmail.com';
@@ -144,6 +145,19 @@ app.use('/api/admin', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.setHeader('Pragma', 'no-cache');
   next();
+});
+const adminWriteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'تم تجاوز عدد عمليات الإدارة مؤقتاً. انتظر قليلاً ثم حاول مجدداً.' }
+});
+app.use('/api/admin', (req, res, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && req.path !== '/login') {
+    return adminWriteLimiter(req, res, next);
+  }
+  return next();
 });
 app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, limit: 180, standardHeaders: 'draft-7', legacyHeaders: false }));
 const orderSubmitLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false });
