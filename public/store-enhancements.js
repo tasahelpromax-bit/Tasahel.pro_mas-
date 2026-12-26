@@ -288,3 +288,55 @@ window.addEventListener('load',()=>{const notify=document.getElementById('notify
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addSudanSuppliers);else addSudanSuppliers();
 })();
+
+
+// Expand the supplier directory with additional Sudanese healthcare, food, construction, agriculture and parts suppliers.
+(()=> {
+ 'use strict';
+ function expandDirectory(){
+  const section=document.getElementById('sudanSuppliersDirectory');
+  if(!section||section.dataset.expanded==='yes')return;
+  const grid=section.querySelector('#supplierCards'), search=section.querySelector('#supplierSearch'), cat=section.querySelector('#supplierCategory');
+  if(!grid||!cat)return;
+  const additions=[
+   {n:'DAL Medical Services',c:'الأدوية والأجهزة الطبية',d:'موزع للأدوية ومنتجات الرعاية الصحية والأجهزة الطبية؛ تذكر الشركة اتفاقيات توزيع لعلامات دوائية دولية.',u:'https://www.dalgroup.com/health-care/',v:'معلومات الشركة المنشورة'},
+   {n:'Shifak Trade & Services',c:'الأدوية والأجهزة الطبية',d:'توريد الأدوية والمستلزمات والأجهزة العلمية والطبية ومعدات المختبرات.',u:'https://shifak.com/',v:'معلومات الشركة المنشورة'},
+   {n:'Tabasheer Medical',c:'الأدوية والأجهزة الطبية',d:'تعمل في الأجهزة الطبية والمستهلكات والأدوية، وتعرض خدمات الدعم الفني وما بعد البيع.',u:'https://tabasheersd.com/',v:'معلومات الشركة المنشورة'},
+   {n:'Alara Pharmaceuticals',c:'الأدوية والأجهزة الطبية',d:'توريد الأدوية والمعدات والإمدادات الطبية، بما فيها حلول العناية الحرجة والغسيل الكلوي.',u:'https://alarapharmaceuticals.com/',v:'معلومات الشركة المنشورة'},
+   {n:'ORGA Industrade',c:'الأدوية والأجهزة الطبية',d:'استيراد وتوزيع منتجات دوائية وأجهزة ومستهلكات طبية.',u:'https://www.orgamedical.com/',v:'معلومات الشركة المنشورة'},
+   {n:'New Line Drugs & Chemicals',c:'الأدوية والأجهزة الطبية',d:'توريد الأدوية والأجهزة المعملية والتشخيصية والمكملات؛ وتذكر الشركة نشاطاً في تجارة الحبوب والمواد الغذائية أيضاً.',u:'https://newline-sd.com/about.php',v:'معلومات الشركة المنشورة'},
+   {n:'Landmark International',c:'الأدوية والأغذية والسلع الاستهلاكية',d:'تعمل في استيراد وتوزيع الأدوية والسلع الاستهلاكية، وتذكر تغطية توزيع عبر الولايات وموزعين فرعيين.',u:'https://www.landmarkint.com/pharmaceuticals-fmcg/',v:'معلومات الشركة المنشورة'},
+   {n:'Al-Abass United',c:'الأدوية والأجهزة الطبية',d:'توريد الأدوية واستيرادها وقطع غيار الأجهزة الطبية الحيوية؛ وتعرض فروعاً/نقاطاً في عدة مدن سودانية.',u:'https://alabass-united.com/',v:'معلومات الشركة المنشورة'},
+   {n:'Ahyaha Medical',c:'الأدوية والأجهزة الطبية',d:'الأدوية والأجهزة والمستهلكات الطبية وحلول التشخيص والمختبرات.',u:'https://www.ahyahamedical.com/',v:'معلومات الشركة المنشورة'},
+   {n:'Aroma Engineering',c:'قطع الغيار والزيوت والفلاتر',d:'تذكر الشركة توزيع منتجات زيوت وفلاتر وقطع غيار في السوق السوداني؛ تحقق من التفويض الحالي لكل علامة.',u:'https://www.aromaengineering.com/',v:'معلومات الشركة المنشورة'},
+   {n:'SUTRAC – DAL Group',c:'الزراعة والآليات وقطع الغيار',d:'معدات Caterpillar والآليات وخدمات الصيانة وقطع الغيار؛ تحقق من توفر الخدمة في ولايتك.',u:'https://sutrac.net/company/',v:'معلومات الشركة المنشورة'},
+   {n:'Mondial Motors',c:'الزراعة والآليات وقطع الغيار',d:'تعرض تمثيل علامات للشاحنات والمعدات والآليات مثل LOVOL وWEICHAI وSINOTRUK.',u:'https://www.mondial.sd/',v:'معلومات الشركة المنشورة'},
+   {n:'Duroob Trucks & Equipment',c:'الشاحنات وقطع الغيار',d:'تعلن تمثيل شاحنات SHACMAN وخدمات الصيانة وقطع الغيار في السودان.',u:'https://duroobgroup.com/',v:'معلومات الشركة المنشورة'},
+   {n:'Haramain Development',c:'مواد البناء',d:'توريد وتوزيع مواد البناء والسباكة؛ راجع الشركة لتأكيد العلامات والمخزون والتغطية الحالية.',u:'https://www.haramaindevelopment.com/',v:'معلومات الشركة المنشورة'}
+  ];
+  const existing=new Set([...grid.querySelectorAll('article h3')].map(x=>x.textContent.trim().toLowerCase()));
+  additions.forEach(x=>{
+   if(existing.has(x.n.toLowerCase()))return;
+   const card=document.createElement('article');card.dataset.search=(x.n+' '+x.c+' '+x.d).toLowerCase();card.dataset.category=x.c;
+   card.style.cssText='border:1px solid var(--line);border-radius:13px;padding:13px;min-width:0';
+   card.innerHTML='<span class="promo-tag">'+x.c+'</span><h3 style="margin:10px 0 7px">'+x.n+'</h3><p class="muted" style="line-height:1.8;margin:0 0 10px">'+x.d+'</p><small class="muted">'+x.v+'</small><br><a class="soft" href="'+x.u+'" target="_blank" rel="noopener" style="display:inline-flex;padding:9px 12px;border-radius:9px;text-decoration:none;margin-top:9px">الموقع / المصدر</a>';
+   grid.append(card);
+  });
+  const categories=[...new Set([...grid.querySelectorAll('article')].map(x=>x.dataset.category).filter(Boolean))];
+  categories.forEach(x=>{if(![...cat.options].some(o=>o.value===x)){const o=document.createElement('option');o.value=x;o.textContent=x;cat.append(o)}});
+  let state=document.getElementById('supplierState');
+  if(!state){
+   state=document.createElement('select');state.id='supplierState';state.className='field';state.style.maxWidth='240px';
+   state.innerHTML='<option value="">اختر الولاية للاستفسار عن التغطية</option>'+['الخرطوم','الجزيرة','القضارف','كسلا','البحر الأحمر','نهر النيل','الشمالية','النيل الأبيض','النيل الأزرق','سنار','شمال كردفان','جنوب كردفان','غرب كردفان','شمال دارفور','جنوب دارفور','شرق دارفور','وسط دارفور','غرب دارفور'].map(s=>'<option>'+s+'</option>').join('');
+   const controls=search?.parentElement;if(controls)controls.append(state);
+  }
+  const note=document.createElement('div');note.className='notice';note.style.marginTop='12px';note.innerHTML='<b>التغطية الجغرافية:</b> اختر ولايتك عند التواصل مع المورد لتأكيد التوصيل والمخزون وخدمات ما بعد البيع. وجود الولاية في القائمة لا يعني أن كل شركة لديها فرع أو وكيل مثبت فيها. القطاعات التي لا تتوفر لها حالياً شركات موثقة كفاية، مثل بعض موردي الإلكترونيات والزراعة ومواد البناء، يمكن للشركات التسجيل لإضافتها بعد مراجعة المستندات.';
+  grid.insertAdjacentElement('afterend',note);
+  section.dataset.expanded='yes';
+  const filter=()=>{const q=(search?.value||'').trim().toLowerCase(),c=cat.value;grid.querySelectorAll('article').forEach(card=>{card.style.display=(!q||card.dataset.search.includes(q))&&(!c||card.dataset.category===c)?'':'none'})};
+  search?.addEventListener('input',filter);cat.addEventListener('change',filter);
+  const join=section.querySelector('#supplierJoinBtn');
+  if(join)join.onclick=()=>{const st=state?.value||'لم تحدد';location.href='mailto:Tasahelpromax@gmail.com?subject='+encodeURIComponent('طلب تسجيل مورد في Tasahel Pro Max')+'&body='+encodeURIComponent('اسم الشركة:\nالقطاع:\nالعلامات التجارية والوكالات:\nالولاية/الولايات التي تغطيها: '+st+'\nالمدن ونقاط التوزيع:\nرقم الهاتف:\nالموقع الإلكتروني:\nيرجى إرفاق السجل التجاري وخطابات الوكالة والتراخيص ذات الصلة.')};
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',expandDirectory);else expandDirectory();
+})();
