@@ -251,3 +251,41 @@ window.addEventListener('load',()=>{const notify=document.getElementById('notify
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addStockMarkets);else addStockMarkets();
 })();
+
+
+// Sudan supplier and authorized-agent directory. Entries link to their own published company information.
+(()=> {
+ 'use strict';
+ function addSudanSuppliers(){
+  if(document.getElementById('sudanSuppliersDirectory'))return;
+  const anchor=document.getElementById('stockMarketsHub')||document.getElementById('globalOilPrices')||document.getElementById('marketInfo');
+  if(!anchor)return;
+  const entries=[
+   {n:'Aroma Engineering',c:'زيوت وقطع غيار وفلاتر',d:'تذكر الشركة أنها وكيل معتمد لزيوت TOTALENERGIES والموزع الرئيسي لمنتجات MANN+HUMMEL في السودان.',u:'https://www.aromaengineering.com/',p:'+249 124 074 305'},
+   {n:'Haramain Development',c:'مواد البناء والسباكة',d:'مورد وموزع لمواد البناء، وتذكر الشركة امتلاكها حقوق وكالات حصرية لعلامات عالمية.',u:'https://www.haramaindevelopment.com/',p:'+249 183 581 096'},
+   {n:'Mondial Motors',c:'سيارات وشاحنات ومعدات ثقيلة',d:'تعلن الشركة تمثيل علامات SINOTRUK وZOOMLION وZENITH وLOVOL وWEICHAI وHONGDA في السودان.',u:'https://www.mondial.sd/',p:'+249 901 230 224'},
+   {n:'SUTRAC – DAL Group',c:'معدات CAT والآليات والطاقة',d:'تصف الشركة نفسها بأنها الوكيل المعتمد الوحيد لـ Caterpillar في السودان، مع بيع وتأجير وقطع غيار وصيانة.',u:'https://sutrac.net/company/',p:''},
+   {n:'Duroob Trucks & Equipment',c:'شاحنات ومعدات ثقيلة',d:'تعلن الشركة أنها الوكيل الرسمي لشاحنات SHACMAN في السودان، مع خدمات الصيانة وقطع الغيار.',u:'https://duroobgroup.com/',p:'+249 91 234 0000'},
+   {n:'Alamir Group',c:'توزيع وتسويق السلع والعلامات التجارية',d:'مجموعة سودانية تعمل في توزيع وتسويق علامات دولية في السوق السوداني.',u:'https://www.alamir-group.com/',p:'+249 183 477 688'},
+   {n:'Alshemoa Engineering',c:'معدات هندسية وطبية وصناعية',d:'شركة هندسية سودانية تعلن شراكات وتوزيعاً مع مصنعين دوليين في قطاعات متعددة.',u:'https://alsheeng.com/',p:''},
+   {n:'Elhassan Holding / Elsafwa Engineering',c:'معدات زراعية ومركبات',d:'موقع Sonalika يعرّف Elhassan Holding كموزع السودان؛ كما تعرض المجموعة نشاطها في المركبات والمعدات الزراعية.',u:'https://international.sonalika.com/sudan/about-distributor/',p:''},
+   {n:'DAL Medical Services',c:'مستلزمات ومنتجات طبية',d:'شركة خدمات وتوزيع طبي ضمن مجموعة DAL؛ يُرجى التأكد من توفر المنتج والتراخيص قبل الطلب.',u:'https://www.dalgroup.com/',p:'+249 18 359 5400'},
+   {n:'Adiyat Marketing & Distribution',c:'تسويق وتوزيع السلع الاستهلاكية',d:'شركة توزيع وتسويق تعمل في السودان؛ تحقق من العلامات والوكالات الحالية مباشرة مع الشركة.',u:'https://www.adiyat.com/',p:'+249 15 665 7880'}
+  ];
+  const section=document.createElement('section');section.id='sudanSuppliersDirectory';section.className='market-panel';
+  section.innerHTML='<div class="market-card">'+
+   '<div class="market-top"><div><h2 style="margin:0 0 7px">🏢 الموردون والوكلاء في السودان</h2><p class="muted" style="margin:0;line-height:1.8">دليل أولي للشركات والموزعين وممثلي العلامات التجارية في السوق السوداني</p></div><span class="promo-tag">دليل الأعمال</span></div>'+
+   '<div style="display:flex;gap:9px;flex-wrap:wrap;margin:14px 0"><input id="supplierSearch" class="field" placeholder="ابحث باسم الشركة أو النشاط..." style="flex:1;min-width:200px"><select id="supplierCategory" class="field" style="max-width:220px"><option value="">كل القطاعات</option>'+[...new Set(entries.map(x=>x.c))].map(x=>'<option>'+x+'</option>').join('')+'</select></div>'+
+   '<div id="supplierCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px">'+entries.map((x,i)=>'<article data-search="'+(x.n+' '+x.c+' '+x.d).toLowerCase()+'" data-category="'+x.c+'" style="border:1px solid var(--line);border-radius:13px;padding:13px;min-width:0"><span class="promo-tag">'+x.c+'</span><h3 style="margin:10px 0 7px">'+x.n+'</h3><p class="muted" style="line-height:1.8;margin:0 0 10px">'+x.d+'</p>'+(x.p?'<p style="margin:5px 0;font-size:13px">☎ '+x.p+'</p>':'')+'<a class="soft" href="'+x.u+'" target="_blank" rel="noopener" style="display:inline-flex;padding:9px 12px;border-radius:9px;text-decoration:none">الموقع / المصدر الرسمي</a></article>').join('')+'</div>'+
+   '<div class="notice" style="margin-top:14px"><b>تنبيه مهم:</b> هذا دليل تعريفي أولي مبني على معلومات منشورة من الشركات أو مصادرها. لا يعني إدراج أي جهة ضماناً من Tasahel Pro Max أو تأكيداً آنياً لصلاحية كل وكالة أو اعتماد. تحقق من خطاب التفويض، السجل التجاري، التراخيص، الضمان، وبيانات الدفع قبل التحويل أو الشراء.</div>'+
+   '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:13px"><button type="button" class="primary" id="supplierJoinBtn">سجّل شركتك كمورد أو وكيل</button><a class="soft" href="mailto:Tasahelpromax@gmail.com?subject='+encodeURIComponent('طلب تحديث بيانات مورد في دليل تساهيل')+'" style="padding:10px 13px;border-radius:10px;text-decoration:none">الإبلاغ عن بيانات غير صحيحة</a></div>'+
+   '<p class="market-note">لإضافة مورد جديد أو منحه علامة «وكيل معتمد»، يجب مراجعة مستندات الشركة والتفويض أولاً بواسطة إدارة المتجر.</p>'+
+  '</div>';
+  anchor.insertAdjacentElement('afterend',section);
+  const search=section.querySelector('#supplierSearch'),cat=section.querySelector('#supplierCategory');
+  function filter(){section.querySelectorAll('#supplierCards article').forEach(card=>{const q=search.value.trim().toLowerCase();card.style.display=(!q||card.dataset.search.includes(q))&&(!cat.value||card.dataset.category===cat.value)?'':'none'})}
+  search.addEventListener('input',filter);cat.addEventListener('change',filter);
+  section.querySelector('#supplierJoinBtn').onclick=()=>{location.href='mailto:Tasahelpromax@gmail.com?subject='+encodeURIComponent('طلب تسجيل مورد أو وكيل في Tasahel Pro Max')+'&body='+encodeURIComponent('اسم الشركة:\nالقطاع:\nالعلامات التجارية:\nالمدينة والولايات التي تغطيها:\nرقم الهاتف:\nالموقع الإلكتروني:\nيرجى إرفاق السجل التجاري وخطابات الوكالة والتراخيص ذات الصلة.')};
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addSudanSuppliers);else addSudanSuppliers();
+})();
