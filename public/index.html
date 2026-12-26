@@ -206,6 +206,21 @@ body{background:linear-gradient(180deg,#fbf8ff 0%,#f5effc 100%);color:var(--ink)
 @media(max-width:650px){.store-map{padding:22px 12px}.store-map-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.store-map-card{padding:12px;border-radius:13px}.store-map-card h3{font-size:14px}.store-map-card p{font-size:12px}}
 @media(max-width:360px){.store-map-grid{grid-template-columns:1fr}}
 
+
+/* Sudan prayer times */
+.prayer-panel{max-width:1180px;margin:18px auto 0;padding:0 17px}
+.prayer-card{background:linear-gradient(125deg,#f6f0ff,#fff);border:1px solid #e5d8f4;border-radius:17px;padding:18px;box-shadow:0 5px 20px #35106412}
+.prayer-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.prayer-controls{display:grid;grid-template-columns:1fr 1fr auto;gap:9px;align-items:end;margin-top:15px}
+.prayer-controls label{font-size:12px;font-weight:700}
+.prayer-controls .field{margin-top:5px}
+.prayer-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:15px}
+.prayer-time{background:#fff;border:1px solid #e9def5;border-radius:12px;padding:13px;text-align:center}
+.prayer-time b{display:block;color:#5b21b6;margin-bottom:7px}
+.prayer-time strong{font-size:21px;color:#27123e;direction:ltr;display:block}
+.prayer-status{font-size:12px;color:var(--muted);line-height:1.8;margin-top:12px}
+@media(max-width:700px){.prayer-panel{padding:0 12px}.prayer-card{padding:13px}.prayer-controls{grid-template-columns:1fr 1fr}.prayer-controls button{grid-column:1/-1;width:100%}.prayer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.prayer-time strong{font-size:19px}}
+
 </style>
 </head>
 <body>
@@ -351,6 +366,34 @@ body{background:linear-gradient(180deg,#fbf8ff 0%,#f5effc 100%);color:var(--ink)
   </div>
   <p class="market-note">المصدر الرسمي: <a href="https://www.suna.sd/posts/rsd-alanzal-alyomy-oalshhry-lshhr-aktobr-2026-bsok-bortsodan-llasmak-almrkzy-alskal" target="_blank" rel="noopener">وكالة السودان للأنباء — سوق السقالة، 6 نوفمبر 2026 ↗</a>. بلغ الإنزال 77.4 طن في أكتوبر بمتوسط يومي 2.4 طن.</p>
   <p class="market-note">مدني وبقية الأسواق: تُضاف أسعارها عند توفر نشرة محلية موثوقة بتاريخ واضح؛ لا تُنقل أسعار الموردة أو السقالة إليها.</p>
+ </div>
+</section>
+
+
+<section class="prayer-panel" id="prayerTimesSudan" aria-label="مواقيت الصلاة في ولايات السودان">
+ <div class="prayer-card">
+  <div class="prayer-head">
+   <div><h2 style="margin:0 0 6px">🕌 مواقيت الصلاة في السودان</h2><div class="muted" id="prayerPlace">اختر الولاية لعرض مواقيت الصلاة حسب موقع مدينتها</div></div>
+   <span class="promo-tag">بتوقيت السودان المحلي</span>
+  </div>
+  <div class="prayer-controls">
+   <label>الولاية
+    <select class="field" id="prayerState" onchange="syncPrayerCity()">
+     <option value="khartoum">الخرطوم</option><option value="jazira">الجزيرة</option><option value="white_nile">النيل الأبيض</option><option value="sennar">سنار</option><option value="blue_nile">النيل الأزرق</option><option value="gedaref">القضارف</option><option value="kassala">كسلا</option><option value="red_sea">البحر الأحمر</option><option value="river_nile">نهر النيل</option><option value="northern">الشمالية</option><option value="north_kordofan">شمال كردفان</option><option value="south_kordofan">جنوب كردفان</option><option value="west_kordofan">غرب كردفان</option><option value="east_darfur">شرق دارفور</option><option value="south_darfur">جنوب دارفور</option><option value="central_darfur">وسط دارفور</option><option value="west_darfur">غرب دارفور</option><option value="north_darfur">شمال دارفور</option>
+    </select>
+   </label>
+   <label>المدينة المرجعية
+    <select class="field" id="prayerCity" onchange="loadSudanPrayerTimes()">
+     <option value="15.5007,32.5599,الخرطوم">الخرطوم</option>
+    </select>
+   </label>
+   <button class="primary" type="button" onclick="loadSudanPrayerTimes()">↻ تحديث المواقيت</button>
+  </div>
+  <div class="prayer-grid" id="prayerGrid" aria-live="polite">
+   <div class="prayer-time"><b>الفجر</b><strong>--:--</strong></div><div class="prayer-time"><b>الشروق</b><strong>--:--</strong></div><div class="prayer-time"><b>الظهر</b><strong>--:--</strong></div><div class="prayer-time"><b>العصر</b><strong>--:--</strong></div><div class="prayer-time"><b>المغرب</b><strong>--:--</strong></div><div class="prayer-time"><b>العشاء</b><strong>--:--</strong></div>
+  </div>
+  <div class="prayer-status" id="prayerUpdated" role="status" aria-live="polite">يتم تحميل مواقيت الصلاة...</div>
+  <p class="market-note">المواقيت محسوبة وفق إحداثيات المدينة المختارة، وطريقة الهيئة المصرية العامة للمساحة (طريقة الحساب 5)، والعصر على المذهب الشافعي. جميع الولايات تستخدم توقيت السودان Africa/Khartoum (UTC+2). قد تختلف دقائق قليلة عن تقويم الجهات الرسمية أو إمساكية المسجد؛ أوقات إقامة الصلاة يحددها المسجد المحلي.</p>
  </div>
 </section>
 
@@ -893,6 +936,56 @@ async function fetchWeather(lat,lon,name){
   $('weatherUpdated').textContent='آخر تحديث: '+new Date(c.time).toLocaleString('ar',{dateStyle:'medium',timeStyle:'short'})+' · المصدر: Open-Meteo';
  }catch(error){$('weatherUpdated').textContent='تعذر جلب الطقس حالياً. تحقق من الإنترنت ثم اضغط تحديث.'}
 }
+
+/* Prayer times for all 18 Sudanese states: capital-city coordinates */
+const sudanPrayerCities={
+ khartoum:{state:'ولاية الخرطوم',city:'الخرطوم',lat:15.5007,lon:32.5599},
+ jazira:{state:'ولاية الجزيرة',city:'ود مدني',lat:14.4012,lon:33.5199},
+ white_nile:{state:'ولاية النيل الأبيض',city:'ربك',lat:13.1809,lon:32.7390},
+ sennar:{state:'ولاية سنار',city:'سنجة',lat:13.1483,lon:33.9312},
+ blue_nile:{state:'إقليم النيل الأزرق',city:'الدمازين',lat:11.7891,lon:34.3592},
+ gedaref:{state:'ولاية القضارف',city:'القضارف',lat:14.0329,lon:35.3834},
+ kassala:{state:'ولاية كسلا',city:'كسلا',lat:15.4500,lon:36.4000},
+ red_sea:{state:'ولاية البحر الأحمر',city:'بورتسودان',lat:19.6158,lon:37.2164},
+ river_nile:{state:'ولاية نهر النيل',city:'الدامر',lat:17.5928,lon:33.9592},
+ northern:{state:'الولاية الشمالية',city:'دنقلا',lat:19.1816,lon:30.4769},
+ north_kordofan:{state:'ولاية شمال كردفان',city:'الأبيض',lat:13.1842,lon:30.2167},
+ south_kordofan:{state:'ولاية جنوب كردفان',city:'كادقلي',lat:11.0167,lon:29.7167},
+ west_kordofan:{state:'ولاية غرب كردفان',city:'الفولة',lat:11.7329,lon:28.3579},
+ east_darfur:{state:'ولاية شرق دارفور',city:'الضعين',lat:11.4619,lon:26.1258},
+ south_darfur:{state:'ولاية جنوب دارفور',city:'نيالا',lat:12.0535,lon:24.8807},
+ central_darfur:{state:'ولاية وسط دارفور',city:'زالنجي',lat:12.9096,lon:23.4706},
+ west_darfur:{state:'ولاية غرب دارفور',city:'الجنينة',lat:13.4526,lon:22.4473},
+ north_darfur:{state:'ولاية شمال دارفور',city:'الفاشر',lat:13.6279,lon:25.3494}
+};
+function syncPrayerCity(){
+ const key=$('prayerState').value,place=sudanPrayerCities[key];
+ $('prayerCity').innerHTML='<option value="'+place.lat+','+place.lon+','+place.city+'">'+place.city+'</option>';
+ loadSudanPrayerTimes();
+}
+async function loadSudanPrayerTimes(){
+ const key=$('prayerState').value,place=sudanPrayerCities[key],status=$('prayerUpdated');
+ if(!place)return;
+ $('prayerPlace').textContent=place.state+' · '+place.city;
+ status.textContent='جارٍ حساب مواقيت الصلاة لمدينة '+place.city+'...';
+ $('prayerGrid').innerHTML='<div class="prayer-time" style="grid-column:1/-1">جارٍ تحميل المواقيت...</div>';
+ try{
+  const date=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Khartoum',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date()).replaceAll('/','-');
+  const params=new URLSearchParams({latitude:String(place.lat),longitude:String(place.lon),method:'5',school:'0',timezonestring:'Africa/Khartoum',latitudeAdjustmentMethod:'3'});
+  const response=await fetch('https://api.aladhan.com/v1/timings/'+date+'?'+params.toString(),{headers:{Accept:'application/json'},cache:'no-store'});
+  if(!response.ok)throw new Error('مصدر المواقيت غير متاح حالياً');
+  const payload=await response.json(),data=payload&&payload.data,t=data&&data.timings;
+  if(payload.code!==200||!t)throw new Error('لم تصل بيانات مواقيت صحيحة');
+  const items=[['الفجر','Fajr'],['الشروق','Sunrise'],['الظهر','Dhuhr'],['العصر','Asr'],['المغرب','Maghrib'],['العشاء','Isha']];
+  $('prayerGrid').innerHTML=items.map(([ar,en])=>'<div class="prayer-time"><b>'+ar+'</b><strong>'+String(t[en]||'--:--').split(' ')[0]+'</strong></div>').join('');
+  const g=data.date&&data.date.gregorian?data.date.gregorian.date:'',h=data.date&&data.date.hijri?data.date.hijri.date+' هـ':'';
+  status.textContent='تاريخ اليوم: '+g+(h?' · '+h:'')+' · آخر جلب: '+new Date().toLocaleTimeString('ar-SD',{timeZone:'Africa/Khartoum',hour:'2-digit',minute:'2-digit'})+' · المصدر: AlAdhan API';
+ }catch(error){
+  $('prayerGrid').innerHTML='<div class="prayer-time" style="grid-column:1/-1">تعذر تحميل المواقيت الآن. تحقق من الإنترنت ثم اضغط تحديث.</div>';
+  status.textContent='تعذر جلب المواقيت: '+(error.message||'خطأ اتصال')+'. لا نعرض أوقاتاً قديمة على أنها مواقيت اليوم.';
+ }
+}
+
 function loadWeatherForCity(){
  const parts=$('weatherCity').value.split(','),lat=Number(parts[0]),lon=Number(parts[1]),name=parts.slice(2).join(',');
  fetchWeather(lat,lon,name+', السودان');
@@ -1006,6 +1099,7 @@ async function generateMarketing(event){
  finally{button.disabled=false;button.textContent='✨ أنشئ المحتوى التسويقي'}
 }
 
+loadSudanPrayerTimes();setInterval(loadSudanPrayerTimes,60*60*1000);
 loadStore();loadBooks();updateCount();
 </script><script src="/video-ads.js" defer></script><script src="/store-enhancements.js" defer></script><script src="/loyalty.js" defer></script><script src="/language.js" defer></script>
 </body></html>
