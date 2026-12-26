@@ -183,6 +183,21 @@ async function initDb() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
   if (!JWT_SECRET || JWT_SECRET.length < 32) throw new Error('Set JWT_SECRET to a random secret of at least 32 characters');
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS market_prices (
+      id BIGSERIAL PRIMARY KEY,
+      product_name TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'أخرى',
+      wholesale_price NUMERIC(14,2) NOT NULL CHECK (wholesale_price >= 0),
+      retail_price NUMERIC(14,2) NOT NULL CHECK (retail_price >= 0),
+      currency TEXT NOT NULL DEFAULT 'SDG' CHECK (currency IN ('SDG','USD')),
+      unit TEXT NOT NULL DEFAULT 'للوحدة',
+      market TEXT NOT NULL DEFAULT '',
+      state TEXT NOT NULL DEFAULT '',
+      source TEXT NOT NULL DEFAULT '',
+      verified BOOLEAN NOT NULL DEFAULT FALSE,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
     CREATE TABLE IF NOT EXISTS products (
       id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'أخرى',
       price_sdg NUMERIC(14,2) NOT NULL DEFAULT 0, price_usd NUMERIC(14,2) NOT NULL DEFAULT 0,
@@ -408,6 +423,50 @@ app.delete('/api/admin/books/:id',adminOnly,async(req,res)=>{
   if(!Number.isSafeInteger(id)||id<1) return res.status(400).json({error:'رقم الكتاب غير صالح'});
   try { const result=await pool.query('DELETE FROM library_books WHERE id=$1 RETURNING id',[id]); if(!result.rowCount)return res.status(404).json({error:'الكتاب غير موجود'}); res.json({ok:true}); }
   catch (_) { res.status(500).json({error:'تعذر حذف الكتاب'}); }
+});
+
+app.get('/api/market-prices', async (req,res) => {
+  const category=cleanText(req.query.category,80), state=cleanText(req.query.state,80), market=cleanText(req.query.market,100), q=cleanText(req.query.q,120);
+  try {
+    const {rows}=await pool.query(
+      `SELECT id,product_name,category,wholesale_price,retail_price,currency,unit,market,state,source,updated_at
+       FROM market_prices WHERE verified=TRUE
+       AND ($1='' OR category=$1) AND ($2='' OR state=$2) AND ($3='' OR market=$3)
+       AND ($4='' OR product_name ILIKE '%'||$4||'%')
+       ORDER BY updated_at DESC LIMIT 300`,
+      [category,state,market,q]
+    );
+    res.json(rows);
+  } catch (_) { res.status(500).json({error:'تعذر تحميل أسعار الجملة والقطاعي'}); }
+});
+app.post('/api/admin/market-prices', adminOnly, async (req,res) => {
+  const b=req.body||{}, product=cleanText(b.product_name,140);
+  const wholesale=Number(b.wholesale_price), retail=Number(b.retail_price);
+  const currency=b.currency==='USD'?'USD':'SDG';
+  if(!product||!Number.isFinite(wholesale)||wholesale<0||!Number.isFinite(retail)||retail<0||retail<wholesale)
+    return res.status(400).json({error:'أدخل اسم السلعة وأسعاراً صحيحة، ويجب ألا يقل القطاعي عن الجملة.'});
+  try {
+    const {rows}=await pool.query(
+      `INSERT INTO market_prices(product_name,category,wholesale_price,retail_price,currency,unit,market,state,source,verified)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id,product_name,category,wholesale_price,retail_price,currency,unit,market,state,source,verified,updated_at`,
+      [product,cleanText(b.category,80)||'أخرى',wholesale,retail,currency,cleanText(b.unit,40)||'للوحدة',cleanText(b.market,100),cleanText(b.state,80),cleanText(b.source,180),b.verified===true]
+    );
+    res.status(201).json(rows[0]);
+  } catch (_) { res.status(500).json({error:'تعذر حفظ السعر'}); }
+});
+app.put('/api/admin/market-prices/:id/verify', adminOnly, async (req,res) => {
+  try {
+    const {rows}=await pool.query('UPDATE market_prices SET verified=$1,updated_at=NOW() WHERE id=$2 RETURNING id,verified',[req.body?.verified===true,req.params.id]);
+    if(!rows.length)return res.status(404).json({error:'السعر غير موجود'});
+    res.json(rows[0]);
+  } catch (_) { res.status(500).json({error:'تعذر تحديث حالة التحقق'}); }
+});
+app.delete('/api/admin/market-prices/:id', adminOnly, async (req,res) => {
+  try {
+    const {rowCount}=await pool.query('DELETE FROM market_prices WHERE id=$1',[req.params.id]);
+    if(!rowCount)return res.status(404).json({error:'السعر غير موجود'});
+    res.json({ok:true});
+  } catch (_) { res.status(500).json({error:'تعذر حذف السعر'}); }
 });
 
 app.get('/api/products', async (_req,res) => {
