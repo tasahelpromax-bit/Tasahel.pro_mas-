@@ -248,6 +248,12 @@ img { height: auto; }
 <section id="travelAgenciesDirectory" aria-label="دليل وكالات السفر والسياحة في السودان"></section>
 <section id="hajjUmrahSection" aria-label="التقديم للحج والعمرة"></section>
 <section id="sudaneseAbroadServices" aria-label="خدمات السودانيين بالخارج"></section>
+<section id="medicalConsultations" class="wrap" aria-labelledby="medicalConsultationsTitle">
+  <div class="market-card" style="background:linear-gradient(120deg,#eef7f4,#fff);border-color:#d5e8df">
+    <div class="section-head"><div><h2 id="medicalConsultationsTitle">🩺 الاستشارات الطبية</h2><p class="muted">قدّم طلب استشارة وسيتواصل معك فريق المتجر بشأن الخطوة التالية.</p></div><button class="primary" type="button" onclick="openMedicalConsultation()">اطلب استشارة طبية</button></div>
+    <p class="market-note">يمكنك تحديد التخصص وترك وسيلة للتواصل. لا تُرسل معلومات شديدة الحساسية أو صور تقارير قبل التأكد من الجهة الطبية المستقبلة.</p>
+  </div>
+</section>
 <footer class="footer">© <span id="year"></span> Tasahel Pro Max — جميع الحقوق محفوظة</footer>
 <div class="modal" id="modal" onclick="if(event.target===this)closeModal()"><div class="dialog"><div class="dialog-head"><h2 id="modalTitle">المتجر</h2><button class="soft" onclick="closeModal()">إغلاق ✕</button></div><div id="modalBody"></div></div></div>
 <script>
@@ -633,4 +639,5 @@ loadStore();updateCount();
 <script src="/sudan-sports-schedule.js" defer></script>\n<script src="/transport-booking.js" defer></script>
 <script src="/sudan-auto-parts-directory.js" defer></script>
 <script src="/sudan-produce-prices.js" defer></script>
+<script src="/medical-consultations.js" defer></script>
 </body></html>
