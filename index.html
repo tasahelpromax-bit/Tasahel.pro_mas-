@@ -195,7 +195,7 @@ img { height: auto; }
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button type="button" class="notify-btn" id="languageToggle" onclick="toggleStoreLanguage()" aria-label="Switch language">English</button><button type="button" id="marketingAssistantBtn" data-open-marketing>🤖 مساعد التسويق</button><button type="button" id="jobsNavBtn" onclick="openJobs()">💼 الوظائف</button><button onclick="scrollShop()">المتجر</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button><button type="button" onclick="openDiplomaticDirectory()">🌍 السفارات والقنصليات</button><button type="button" onclick="document.getElementById(&quot;sudaneseAbroadServices&quot;).scrollIntoView({behavior:&quot;smooth&quot;})">🤝 خدمات السودانيين بالخارج</button><button type="button" onclick="document.getElementById(&quot;travelAgenciesDirectory&quot;).scrollIntoView({behavior:&quot;smooth&quot;})">✈️ وكالات السفر والسياحة</button><button type="button" onclick="document.getElementById(&quot;hajjUmrahSection&quot;).scrollIntoView({behavior:&quot;smooth&quot;})">🕋 التقديم للحج والعمرة</button></nav></header>
+<header class="top"><div class="brand"><img src="/logo.jpg" alt="Tasahel Pro Max" style="width:42px;height:42px;object-fit:cover;border-radius:50%;border:2px solid #7654ed"><span>Tasahel <span>Pro Max</span></span></div><nav><button class="install-btn" id="installBtn" onclick="installApp()">تثبيت التطبيق</button><button class="notify-btn" id="notifyBtn" onclick="enableNotifications()">تفعيل التنبيهات</button><button type="button" class="notify-btn" id="languageToggle" onclick="toggleStoreLanguage()" aria-label="Switch language">English</button><button type="button" id="marketingAssistantBtn" data-open-marketing>🤖 مساعد التسويق</button><button type="button" id="jobsNavBtn" onclick="openJobs()">💼 الوظائف</button><button onclick="scrollShop()">المتجر</button><button onclick="showCart()">السلة <span id="count">0</span></button><button onclick="trackOrderForm()">تتبع الطلب</button><button onclick="adminLogin()">الإدارة</button><button type="button" onclick="document.getElementById(&quot;sudanTelecomDirectory&quot;).scrollIntoView({behavior:&quot;smooth&quot;})">📶 الاتصالات والإنترنت</button><button type="button" onclick="openDiplomaticDirectory()">🌍 السفارات والقنصليات</button><button type="button" onclick="document.getElementById(&quot;sudaneseAbroadServices&quot;).scrollIntoView({behavior:&quot;smooth&quot;})">🤝 خدمات السودانيين بالخارج</button><button type="button" onclick="document.getElementById(&quot;travelAgenciesDirectory&quot;).scrollIntoView({behavior:&quot;smooth&quot;})">✈️ وكالات السفر والسياحة</button><button type="button" onclick="document.getElementById(&quot;hajjUmrahSection&quot;).scrollIntoView({behavior:&quot;smooth&quot;})">🕋 التقديم للحج والعمرة</button></nav></header>
 
 <section class="market-panel" aria-label="الوقت المحلي وأسعار العملات">
  <div class="market-card">
@@ -254,6 +254,7 @@ img { height: auto; }
     <p class="market-note">يمكنك تحديد التخصص وترك وسيلة للتواصل. لا تُرسل معلومات شديدة الحساسية أو صور تقارير قبل التأكد من الجهة الطبية المستقبلة.</p>
   </div>
 </section>
+<section id="sudanTelecomDirectory" aria-label="شركات الاتصالات ورموز الخدمات في السودان"></section>
 <footer class="footer">© <span id="year"></span> Tasahel Pro Max — جميع الحقوق محفوظة</footer>
 <div class="modal" id="modal" onclick="if(event.target===this)closeModal()"><div class="dialog"><div class="dialog-head"><h2 id="modalTitle">المتجر</h2><button class="soft" onclick="closeModal()">إغلاق ✕</button></div><div id="modalBody"></div></div></div>
 <script>
@@ -640,4 +641,5 @@ loadStore();updateCount();
 <script src="/sudan-auto-parts-directory.js" defer></script>
 <script src="/sudan-produce-prices.js" defer></script>
 <script src="/medical-consultations.js" defer></script>
+<script src="/sudan-telecom-directory.js" defer></script>
 </body></html>
