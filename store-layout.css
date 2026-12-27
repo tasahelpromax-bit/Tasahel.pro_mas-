@@ -160,3 +160,22 @@ button:focus-visible,a:focus-visible{outline:3px solid #a58bf3;outline-offset:3p
 .university-link small{font-size:11px;color:var(--ts-muted);margin-top:3px;line-height:1.6}
 #universityApplySection,#satelliteSection{scroll-margin-top:112px}
 @media(max-width:760px){.university-link{grid-template-columns:38px 1fr;min-height:72px;padding:11px;column-gap:8px}.university-link span{width:38px;height:38px;font-size:19px}.university-link b{font-size:12px}.university-link small{font-size:10px}}
+
+/* Sudan medical laboratory directory */
+#sudanLabsDirectory{scroll-margin-top:112px;margin:22px auto}
+.lab-directory-card{background:linear-gradient(130deg,#f8f5ff,#fff)!important;border-color:#e6def8!important}
+.lab-filter{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin:16px 0}
+.lab-test-guide{padding:14px;border:1px solid #e4dcf5;border-radius:14px;background:#fff;margin:14px 0}
+.lab-test-guide>small{display:block;color:var(--ts-muted);margin-top:9px;line-height:1.7}
+.lab-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.lab-tags span{background:#f1edff;color:#44326e;padding:6px 10px;border-radius:20px;font-size:12px}
+.lab-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.lab-card{background:#fff;border:1px solid var(--ts-line);border-radius:15px;padding:15px;min-width:0}
+.lab-card h3{font-size:15px;margin:0 0 3px;color:#30234f}
+.lab-card p{font-size:13px;line-height:1.8;margin:9px 0}
+.lab-card-head{display:flex;gap:10px;align-items:center}
+.lab-card-head>span{width:40px;height:40px;display:grid;place-items:center;background:#f0ebff;border-radius:12px;font-size:21px}
+.lab-card-head small{color:var(--ts-muted)}
+.lab-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.lab-actions a{font-size:12px;text-decoration:none;color:#5537a2;border:1px solid #e4dcf5;border-radius:9px;padding:7px 10px}
+@media(max-width:680px){.lab-filter,.lab-cards{grid-template-columns:1fr}.lab-card{padding:13px}}
