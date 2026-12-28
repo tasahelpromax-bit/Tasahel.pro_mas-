@@ -1,0 +1,268 @@
+/* Tasahel Pro Max - responsive storefront layout */
+:root{--ts-ink:#182338;--ts-muted:#68758a;--ts-primary:#5637b8;--ts-accent:#8b6cf0;--ts-line:#e8e5f2;--ts-soft:#f7f5fc}
+html{scroll-behavior:smooth;scroll-padding-top:100px}
+body{color:var(--ts-ink);background:#f7f8fc}
+.top{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--ts-line);box-shadow:0 5px 22px rgba(33,25,74,.06);padding:10px clamp(12px,3vw,34px);gap:16px}
+.top .brand{flex-shrink:0}
+.top nav{display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;max-width:100%;padding:4px 1px 8px;scrollbar-width:thin}
+.top nav button{flex:0 0 auto;border:1px solid var(--ts-line);border-radius:999px;background:#fff;color:#3c315f;padding:9px 13px;font-size:13px;font-weight:700;transition:background .2s,border-color .2s,transform .2s}
+.top nav button:hover{background:#f0ebff;border-color:#cfc1ff;transform:translateY(-1px)}
+.top nav .install-btn,.top nav .notify-btn{background:#f1edff;border-color:#d9ceff;color:#4e35a3}
+.hero{margin:18px auto 20px;width:min(1200px,calc(100% - 28px));border-radius:24px;overflow:hidden;box-shadow:0 18px 45px rgba(44,31,100,.12)}
+.hero-content{padding:clamp(26px,5vw,58px)}
+.hero h1{font-size:clamp(30px,5vw,52px);line-height:1.35;letter-spacing:-.6px}
+.hero p{max-width:680px;line-height:2;font-size:clamp(14px,1.7vw,17px)}
+.quick-access{margin:22px auto 26px}
+.quick-heading{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:14px}
+.quick-heading h2{margin:5px 0;font-size:clamp(20px,3vw,27px)}
+.quick-heading p{margin:0;color:var(--ts-muted);font-size:14px}
+.quick-kicker{font-size:11px;letter-spacing:1.4px;color:var(--ts-primary);font-weight:900}
+.quick-search{border:0;border-radius:12px;padding:12px 17px;background:var(--ts-primary);color:#fff;font-weight:800;white-space:nowrap}
+.quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.quick-grid button{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;align-items:center;text-align:right;column-gap:11px;min-width:0;padding:15px;border:1px solid var(--ts-line);border-radius:16px;background:#fff;box-shadow:0 5px 18px rgba(36,25,80,.04);transition:transform .2s,box-shadow .2s,border-color .2s}
+.quick-grid button:hover{transform:translateY(-2px);border-color:#cfc1ff;box-shadow:0 10px 24px rgba(55,38,120,.09)}
+.quick-grid button span{grid-row:1/3;display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:#f0ebff;font-size:23px}
+.quick-grid button b{font-size:14px;color:#282044}
+.quick-grid button small{font-size:11px;color:var(--ts-muted);margin-top:3px}
+.market-panel{width:min(1200px,calc(100% - 28px));margin:20px auto 26px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.market-panel .market-card{margin:0!important;min-width:0;border:1px solid var(--ts-line);border-radius:17px;box-shadow:0 5px 18px rgba(36,25,80,.04);padding:16px}
+.promo{width:min(1200px,calc(100% - 28px));margin:24px auto;border-radius:18px;overflow:hidden}
+.wrap{width:min(1200px,calc(100% - 28px));margin-left:auto;margin-right:auto}
+#shop{padding:22px 0}
+#shop .section-head{align-items:center;gap:14px;flex-wrap:wrap}
+#shop .filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(160px,1fr);gap:10px;margin:16px 0}
+#shop .field{min-height:46px;border-radius:12px}
+#products.grid{gap:15px}
+#shop .benefits{margin-top:24px}
+#diplomaticDirectory,#travelAgenciesDirectory,#hajjUmrahSection,#sudaneseAbroadServices,#medicalConsultations,#sudanTelecomDirectory{scroll-margin-top:100px}
+#medicalConsultations,#sudanTelecomDirectory{width:min(1200px,calc(100% - 28px));margin:22px auto}
+.footer{margin-top:38px;padding:28px 14px;text-align:center;background:#20183d;color:#fff}
+@media(max-width:760px){
+ .top{display:block;padding:8px 10px}
+ .top .brand{margin-bottom:7px}
+ .top nav{gap:6px}
+ .top nav button{font-size:12px;padding:8px 11px}
+ .hero{width:calc(100% - 20px);margin:12px auto 18px;border-radius:18px}
+ .quick-access,.wrap{width:calc(100% - 20px)}
+ .quick-heading{align-items:flex-start;flex-direction:column}
+ .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .quick-grid button{padding:12px;grid-template-columns:38px 1fr;column-gap:8px}
+ .quick-grid button span{width:38px;height:38px;font-size:20px}
+ .quick-grid button b{font-size:12px}
+ .quick-grid button small{font-size:10px}
+ .market-panel{width:calc(100% - 20px);grid-template-columns:1fr}
+ #shop .filters{grid-template-columns:1fr}
+ .promo{width:calc(100% - 20px)}
+}
+@media(max-width:360px){.quick-grid{grid-template-columns:1fr}}
+
+
+/* Premium storefront refinement — purple brand system */
+:root{
+ --ts-ink:#211a38;--ts-muted:#716b82;--ts-primary:#5637b8;--ts-accent:#8b6cf0;
+ --ts-line:#e9e4f5;--ts-soft:#f7f4ff;--ts-deep:#24164f;
+ --ts-shadow:0 10px 30px rgba(43,29,91,.07)
+}
+body{background:#f7f7fb;color:var(--ts-ink)}
+.top{min-height:76px;padding:10px clamp(14px,4vw,54px);gap:22px}
+.top .brand{font-size:22px;letter-spacing:.1px;color:#2b2050}
+.top .brand img{box-shadow:0 3px 12px rgba(86,55,184,.2)}
+.top nav{flex:1;justify-content:flex-start;gap:7px}
+.top nav button{border-color:transparent;background:transparent;color:#51466f;padding:10px 12px}
+.top nav button:hover{background:#f0ebff;border-color:#e1d8ff;color:var(--ts-primary)}
+.top nav .install-btn{background:var(--ts-primary)!important;color:#fff!important;border-color:var(--ts-primary)!important}
+.top nav .notify-btn{background:#f2effb!important;color:var(--ts-primary)!important;border-color:#e3dcf7!important}
+.hero{position:relative;background:radial-gradient(ellipse at 88% 12%,rgba(174,151,255,.42),transparent 32%),radial-gradient(ellipse at 4% 100%,rgba(128,100,225,.35),transparent 36%),linear-gradient(120deg,#211447 0%,#49309a 58%,#6547c5 100%);min-height:340px}
+.hero:after{content:"";position:absolute;inset:auto 0 0;height:5px;background:linear-gradient(90deg,#d6c8ff,#9b80f1,#e9dfff)}
+.hero-content{position:relative;z-index:1;max-width:760px}
+.hero .eyebrow{color:#d8ccff;font-size:12px;letter-spacing:1.5px}
+.hero h1{font-weight:900;text-wrap:balance}
+.hero p{color:#eee9ff}
+.hero-actions .gold{background:#f1d58d;color:#35264d;box-shadow:0 7px 18px rgba(13,8,38,.18)}
+.hero-actions .soft{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.3);color:#fff}
+.quick-access{padding:6px 0 0}
+.quick-heading{margin-bottom:17px}
+.quick-kicker{color:#7556ce}
+.quick-grid button{min-height:82px;border-color:#ebe6f6;box-shadow:0 5px 18px rgba(43,29,91,.045)}
+.quick-grid button span{background:linear-gradient(145deg,#f1edff,#e8e0ff);color:#5637b8}
+.quick-grid button b{color:#2b2148}
+.quick-grid button:hover{border-color:#cbbcf6;box-shadow:0 12px 26px rgba(69,48,140,.11)}
+.quick-search{background:var(--ts-primary);box-shadow:0 6px 16px rgba(86,55,184,.2)}
+.market-panel{align-items:stretch}
+.market-panel .market-card,.market-card,.weather-card,.diplomatic-wrap,.abroad-wrap,.travel-wrap,.hu-wrap{
+ border-color:var(--ts-line);box-shadow:var(--ts-shadow);border-radius:18px
+}
+.market-card h2,.weather-card h2,.diplomatic-head h2,.abroad-heading h2,.travel-head h2,.hu-head h2{color:#34245f}
+.market-clock,.market-rate,.weather-detail{background:#f5f2fc;border-color:#e8e1f6;color:#44336e}
+.market-clock strong,.market-rate b,.weather-detail b{color:var(--ts-primary)}
+.market-tools .market-result{background:#f0ebff;color:#4e35a3}
+.promo-inner{background:linear-gradient(110deg,#f4efff,#ebe4ff);border-color:#ded3ff;color:#30234f}
+.promo-tag{background:#5637b8;color:#fff}
+.promo-inner button{background:#5637b8}
+#shop{padding-top:28px;padding-bottom:30px}
+#shop .section-head h2{font-size:clamp(23px,3vw,30px);color:#2d214e}
+#shop .filters{margin:19px 0 22px}
+#shop .field,.market-tools .field,.diplomatic-controls input,.diplomatic-controls select,
+.travel-controls input,.travel-controls select{border-color:#e5e0ef;background:#fff;box-shadow:0 2px 8px rgba(39,26,78,.025)}
+#shop .field:focus,.market-tools .field:focus{border-color:#9a80e8;box-shadow:0 0 0 3px rgba(139,108,240,.13)}
+#products.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:17px}
+#products .card{border:1px solid #ebe7f3;border-radius:17px;box-shadow:0 6px 20px rgba(39,26,78,.055)}
+#products .card:hover{border-color:#d5c9f5;box-shadow:0 14px 30px rgba(39,26,78,.11)}
+#products .product-art{background:linear-gradient(145deg,#f2effb,#e8e2f6)}
+#products .info h3{color:#30234f;line-height:1.55}
+#products .price{color:#5637b8}
+#products .info button,.primary{background:#5637b8;color:#fff}
+#products .info button:hover,.primary:hover{background:#45299e}
+#products .review-line{color:#927020}
+.benefits article{border-color:#ebe6f5;border-radius:16px;box-shadow:0 5px 17px rgba(39,26,78,.035)}
+.benefits b{color:#5637b8}
+#diplomaticDirectory,#travelAgenciesDirectory,#hajjUmrahSection,#sudaneseAbroadServices,
+#medicalConsultations,#sudanTelecomDirectory{scroll-margin-top:112px}
+#medicalConsultations .market-card{background:linear-gradient(125deg,#f5f1ff,#fff)!important;border-color:#e5dcfa!important}
+.footer{background:linear-gradient(115deg,#211447,#39266f);border-top:4px solid #8b6cf0;color:#f3efff}
+button{transition:background-color .18s,border-color .18s,box-shadow .18s,transform .18s}
+button:focus-visible,a:focus-visible{outline:3px solid #a58bf3;outline-offset:3px}
+@media(min-width:1100px){
+ .top nav{justify-content:flex-end}
+ .top nav button{font-size:12px;padding-inline:10px}
+ .hero{min-height:365px}
+}
+@media(max-width:900px){
+ #products.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ .top{display:flex;align-items:stretch;gap:6px}
+ .top .brand{justify-content:center;margin:0;padding:2px 0}
+ .top nav{width:100%;flex:0 0 auto;justify-content:flex-start;padding:4px 1px 8px}
+ .hero{min-height:0;padding:0}
+ .hero-content{padding:34px 22px}
+ .quick-access{padding-top:0}
+ .quick-grid button{min-height:76px}
+ .market-panel{gap:10px}
+ #products.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #products .card{border-radius:14px}
+ .benefits article{padding:15px}
+ .footer{margin-top:28px}
+}
+@media(max-width:390px){
+ .top .brand{font-size:18px}
+ .quick-grid button{grid-template-columns:34px 1fr;padding:10px;column-gap:7px}
+ .quick-grid button span{width:34px;height:34px;font-size:18px}
+ #products.grid{gap:8px}
+}
+
+/* New education and satellite quick-action cards */
+.university-links,.satellite-links{margin-top:16px}
+.university-link{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:11px;min-height:78px;padding:14px;border:1px solid var(--ts-line);border-radius:15px;background:#fff;color:inherit;text-decoration:none;box-shadow:0 5px 18px rgba(36,25,80,.04);transition:transform .2s,border-color .2s,box-shadow .2s}
+.university-link:hover{transform:translateY(-2px);border-color:#cbbcf6;box-shadow:0 10px 24px rgba(55,38,120,.09)}
+.university-link span{grid-row:1/3;display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:linear-gradient(145deg,#f1edff,#e8e0ff);font-size:22px}
+.university-link b{font-size:14px;color:#30234f}
+.university-link small{font-size:11px;color:var(--ts-muted);margin-top:3px;line-height:1.6}
+#universityApplySection,#satelliteSection{scroll-margin-top:112px}
+@media(max-width:760px){.university-link{grid-template-columns:38px 1fr;min-height:72px;padding:11px;column-gap:8px}.university-link span{width:38px;height:38px;font-size:19px}.university-link b{font-size:12px}.university-link small{font-size:10px}}
+
+/* Sudan medical laboratory directory */
+#sudanLabsDirectory{scroll-margin-top:112px;margin:22px auto}
+.lab-directory-card{background:linear-gradient(130deg,#f8f5ff,#fff)!important;border-color:#e6def8!important}
+.lab-filter{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin:16px 0}
+.lab-test-guide{padding:14px;border:1px solid #e4dcf5;border-radius:14px;background:#fff;margin:14px 0}
+.lab-test-guide>small{display:block;color:var(--ts-muted);margin-top:9px;line-height:1.7}
+.lab-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.lab-tags span{background:#f1edff;color:#44326e;padding:6px 10px;border-radius:20px;font-size:12px}
+.lab-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.lab-card{background:#fff;border:1px solid var(--ts-line);border-radius:15px;padding:15px;min-width:0}
+.lab-card h3{font-size:15px;margin:0 0 3px;color:#30234f}
+.lab-card p{font-size:13px;line-height:1.8;margin:9px 0}
+.lab-card-head{display:flex;gap:10px;align-items:center}
+.lab-card-head>span{width:40px;height:40px;display:grid;place-items:center;background:#f0ebff;border-radius:12px;font-size:21px}
+.lab-card-head small{color:var(--ts-muted)}
+.lab-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.lab-actions a{font-size:12px;text-decoration:none;color:#5537a2;border:1px solid #e4dcf5;border-radius:9px;padding:7px 10px}
+@media(max-width:680px){.lab-filter,.lab-cards{grid-template-columns:1fr}.lab-card{padding:13px}}
+
+
+/* Organized storefront: clear hierarchy, balanced spacing and responsive navigation */
+:root{--ts-radius:18px}
+body{line-height:1.55}
+.top{display:flex;flex-wrap:wrap;align-items:center;row-gap:8px}
+.top .brand{min-width:max-content}
+.top nav{flex:1 1 680px;min-width:0;flex-wrap:wrap;align-content:center;justify-content:flex-end;overflow:visible;white-space:normal;padding:3px 0}
+.top nav button{min-height:40px}
+.hero{isolation:isolate}
+.quick-access{padding:8px 0 2px}
+.quick-heading{align-items:center}
+.quick-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.quick-grid button{min-height:88px;align-content:center}
+.market-panel{align-items:stretch}
+.market-panel>.market-card{height:100%}
+#shop{scroll-margin-top:120px}
+#shop .section-head{padding:0 0 13px;border-bottom:1px solid var(--ts-line)}
+#shop .filters{align-items:center}
+#products.grid{align-items:stretch}
+#products .card{height:100%;display:flex;flex-direction:column;min-width:0}
+#products .product-art{height:clamp(140px,17vw,190px)}
+#products .info{display:flex;flex:1;flex-direction:column;gap:5px}
+#products .info button{margin-top:auto;min-height:44px}
+#products .info h3{overflow-wrap:anywhere}
+#products .smart-actions{flex-wrap:wrap}
+#products .smart-actions button{min-width:calc(50% - 4px);font-size:12px}
+.promo-inner{gap:20px}
+.promo-inner>div{flex:1 1 480px}
+.market-card,.weather-card,.diplomatic-wrap,.abroad-wrap,.travel-wrap,.hu-wrap,.lab-directory-card{padding:clamp(14px,2vw,22px)}
+#universityApplySection,#satelliteSection,#diplomaticDirectory,#travelAgenciesDirectory,#hajjUmrahSection,#sudaneseAbroadServices,#medicalConsultations,#sudanLabsDirectory,#sudanTelecomDirectory{scroll-margin-top:125px}
+#universityApplySection>.market-card,#satelliteSection>.market-card{border:1px solid var(--ts-line);border-radius:var(--ts-radius);box-shadow:var(--ts-shadow)}
+#diplomaticDirectory,#travelAgenciesDirectory,#hajjUmrahSection,#sudaneseAbroadServices,#medicalConsultations,#sudanLabsDirectory,#sudanTelecomDirectory{margin-block:24px}
+.footer{padding:34px 16px;line-height:2}
+@media(max-width:900px){
+ .top nav{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;flex:1 1 100%;padding:4px 1px 8px}
+ .top nav button{flex:0 0 auto}
+ .quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #products .product-art{height:150px}
+}
+@media(max-width:680px){
+ .top{position:sticky;top:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:7px 10px}
+ .top .brand{justify-content:center}
+ .top nav{width:100%;flex:0 0 auto;justify-content:flex-start;gap:6px}
+ .quick-heading{align-items:stretch}
+ .quick-search{width:100%}
+ .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .quick-grid button{min-height:78px;padding:10px}
+ .market-panel{margin-block:14px 20px}
+ #products .product-art{height:clamp(105px,34vw,145px)}
+ #products .info{padding:9px}
+ #products .smart-actions{gap:5px!important}
+ #products .smart-actions button{font-size:11px;padding:8px 4px!important}
+ .promo{margin-block:16px}
+}
+@media(max-width:360px){
+ .quick-grid{grid-template-columns:1fr}
+ #products .smart-actions button{min-width:100%}
+}
+
+/* Organized premium service hub */
+.service-search-wrap{position:relative;max-width:720px;margin:18px 0 22px}
+.service-search-wrap>span{position:absolute;right:16px;top:8px;font-size:27px;color:#7152c8;pointer-events:none}
+.service-search-wrap input{padding-right:48px;border:1px solid #e3dcf4;border-radius:15px;min-height:52px;box-shadow:0 8px 22px rgba(47,30,105,.06)}
+.service-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.service-group{min-width:0;background:linear-gradient(145deg,#fff,#fbfaff);border:1px solid #e9e3f5;border-radius:20px;padding:17px;box-shadow:0 8px 24px rgba(43,29,91,.045)}
+.service-group-head{display:flex;align-items:center;gap:12px;margin:0 0 13px;padding-bottom:13px;border-bottom:1px solid #eee9f7}
+.service-group-head>span{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#f1edff,#e5dcff);font-size:22px}
+.service-group-head h3{margin:0;color:#30234f;font-size:17px}
+.service-group-head p{margin:4px 0 0;color:#79718c;font-size:12px;line-height:1.6}
+.service-group .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.service-group .quick-grid button{min-height:76px;padding:11px;grid-template-columns:36px minmax(0,1fr);column-gap:9px;border-radius:14px;box-shadow:none;background:#fff}
+.service-group .quick-grid button span{width:36px;height:36px;font-size:19px;border-radius:11px}
+.service-group .quick-grid button b{font-size:12px;line-height:1.5}
+.service-group .quick-grid button small{font-size:10px;line-height:1.5}
+.service-group .quick-grid button[hidden],.service-group[hidden],#quickServiceEmpty[hidden]{display:none!important}
+.hero{display:flex;justify-content:space-between;align-items:center;gap:25px}
+.hero-highlights{display:flex;gap:9px;flex-wrap:wrap;margin-top:22px}
+.hero-highlights span{display:inline-flex;align-items:center;padding:8px 12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.09);border-radius:999px;color:#f2edff;font-size:11px}
+.hero-decoration{position:relative;flex:0 0 230px;height:230px;display:grid;place-items:center}
+.hero-emblem{position:relative;z-index:2;width:116px;height:116px;display:grid;place-items:center;border-radius:34px;transform:rotate(-8deg);background:linear-gradient(145deg,#fff,#e5dcff);color:#4a2e9c;font-size:40px;font-weight:1000;box-shadow:0 20px 45px rgba(10,5,35,.25);border:1px solid rgba(255,255,255,.8)}
+.hero-emblem span{position:absolute;right:17px;top:9px;font-size:22px;color:#bd8d26}
+.hero-orbit{position:absolute;border:1px solid rgba(255,255,255,.27);border-radius:50%;transform:rotate(-28deg)}
+.orbit-one{width:205px;height:110px}.orbit-two{width:150px;height:220px;transform:rotate(48deg)}
+.hero-spark{position:absolute;color:#f4d995;font-size:30px}.spark-one{top:25px;right:22px}.spark-two{bottom:24px;left:17px}
+@media(max-width:760px){.service-groups{grid-template-columns:1fr;gap:12px}.service-group{padding:13px;border-radius:17px}.service-group-head h3{font-size:15px}.hero-decoration{display:none}.hero-highlights{gap:6px}.hero-highlights span{font-size:10px;padding:7px 9px}.service-group .quick-grid button{min-height:70px}}
+@media(max-width:390px){.service-group .quick-grid{grid-template-columns:1fr}.service-search-wrap{margin-top:14px}}
