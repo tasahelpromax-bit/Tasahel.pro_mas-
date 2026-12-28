@@ -656,9 +656,9 @@ app.patch('/api/admin/order-risk-alerts/:id',adminOnly,async(req,res)=>{
 });
 
 const adminAgentLimiter=rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:'draft-7',legacyHeaders:false,message:{error:'وصلت إلى حد الاستخدام المؤقت للمساعد. حاول بعد قليل.'}});
-app.get('/api/admin/agent/status',adminOnly,(_req,res)=>{res.set('Cache-Control','no-store');res.json({configured:Boolean(process.env.OPENAI_API_KEY),model:process.env.OPENAI_MODEL||'gpt-6.3-astra'});});
+app.get('/api/admin/agent/status',adminOnly,(_req,res)=>{res.set('Cache-Control','no-store');res.json({configured:Boolean(process.env.OPENROUTER_API_KEY||process.env.OPENAI_API_KEY),model:process.env.OPENROUTER_API_KEY?(process.env.OPENROUTER_MODEL||'openrouter/free'):(process.env.OPENAI_MODEL||'gpt-6.3-astra')});});
 app.post('/api/admin/agent/chat',adminOnly,adminAgentLimiter,async(req,res)=>{
- if(!process.env.OPENAI_API_KEY)return res.status(503).json({error:'المساعد الذكي غير مفعّل بعد. أضف OPENAI_API_KEY في Render Environment Variables ثم أعد النشر.'});
+ const useOpenRouter=!!process.env.OPENROUTER_API_KEY;const apiKey=useOpenRouter?process.env.OPENROUTER_API_KEY:process.env.OPENAI_API_KEY;if(!apiKey)return res.status(503).json({error:'المساعد الذكي غير مفعّل. أضف OPENROUTER_API_KEY في Render ثم أعد النشر.'});
  const message=cleanText(req.body?.message,2000);if(!message)return res.status(400).json({error:'اكتب سؤالك أولاً.'});
  const history=(Array.isArray(req.body?.history)?req.body.history.slice(-10):[]).filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.content==='string').map(x=>({role:x.role,content:x.content.slice(0,1500)}));
  try{
@@ -671,20 +671,26 @@ app.post('/api/admin/agent/chat',adminOnly,adminAgentLimiter,async(req,res)=>{
    pool.query("SELECT event_type,COUNT(*)::int AS count FROM security_events WHERE created_at>=NOW()-INTERVAL '24 hours' GROUP BY event_type ORDER BY count DESC")
   ]);
   const context={orders:o.rows[0],products:p.rows[0],pendingRiskAlerts:Number(r.rows[0]?.pending||0),pendingReviews:Number(v.rows[0]?.pending||0),last7DaysSales:s.rows.map(x=>({currency:x.currency,revenue:String(x.revenue),orders:x.count})),securityEventsLast24Hours:sec.rows};
-  const instructions='أنت وكيل تشغيل ومراقبة متجر Tasahel Pro Max. أجب بالعربية الواضحة ما لم يطلب المدير لغة أخرى. استخدم بيانات المتجر المرفقة حصراً ولا تخترع أرقاماً أو عمليات تمت. ساعد في تشخيص أعطال التشغيل، قراءة أحداث الأمن، متابعة الطلبات والمنتجات والمبيعات والمخزون، إعداد ردود خدمة العملاء، وتحضير المحتوى التسويقي والتقارير. عند رصد مشكلة اشرح شدتها والدليل والخطوة الآمنة المقترحة، وميّز بين ما تم فحصه وما لم يتم. أنت حالياً مستشار تشخيص وتوصية: لا تدّع أنك أصلحت مشكلة أو نفذت إجراءً ما لم تؤكد أداة موثوقة ذلك. لا تطلب كلمات مرور أو مفاتيح سرية ولا تكشف بيانات العملاء الشخصية. لا تغيّر أسعاراً أو طلبات أو إعلانات أو مدفوعات أو صلاحيات ولا تحذف بيانات؛ اطلب موافقة المدير قبل أي إجراء حساس.';
-  const upstream=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{'Authorization':'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_MODEL||'gpt-6.3-astra',instructions,input:[{role:'developer',content:'ملخص بيانات المتجر الحالي: '+JSON.stringify(context)},...history,{role:'user',content:message}],max_output_tokens:700,store:false}),signal:AbortSignal.timeout(45000)});
+  const instructions='أنت وكيل تشغيل ومراقبة متجر Tasahel Pro Max. أجب بالعربية الواضحة ما لم يطلب المدير لغة أخرى. استخدم بيانات المتجر المرفقة حصراً ولا تخترع أرقاماً أو عمليات تمت. ساعد في تشخيص أعطال التشغيل، قراءة أحداث الأمن، متابعة الطلبات والمنتجات والمبيعات والمخزون، إعداد ردود خدمة العملاء، وتحضير المحتوى التسويقي والتقارير. عند رصد مشكلة اشرح شدتها والدليل والخطوة الآمنة المقترحة، وميّز بين ما تم فحصه وما لم يتم. أنت حالياً مستشار تشخيص وتوصية: لا تدّع أنك أصلحت مشكلة أو نفذت إجراءً   const provider=useOpenRouter?'openrouter':'openai';
+  const endpoint=useOpenRouter?'https://openrouter.ai/api/v1/chat/completions':'https://api.openai.com/v1/chat/completions';
+  const model=useOpenRouter?(process.env.OPENROUTER_MODEL||'openrouter/free'):(process.env.OPENAI_MODEL||'gpt-4o-mini');
+  const messages=[{role:'system',content:instructions+'\nملخص بيانات المتجر الحالي: '+JSON.stringify(context)},...history,{role:'user',content:message}];
+  const headers={'Authorization':'Bearer '+apiKey,'Content-Type':'application/json'};
+  if(useOpenRouter){headers['HTTP-Referer']='https://tasahel-pro-max.onrender.com';headers['X-Title']='Tasahel Pro Max';}
+  const upstream=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({model,messages,max_tokens:700,temperature:0.4}),signal:AbortSignal.timeout(45000)});
   const data=await upstream.json().catch(()=>({}));
   if(!upstream.ok){
    const apiCode=String(data.error?.code||data.error?.type||'unknown');
-   console.error('[ADMIN_AGENT_API_ERROR] status='+upstream.status+' code='+apiCode.slice(0,100));
-   if(upstream.status===401)return res.status(502).json({error:'مفتاح OpenAI API غير صالح أو منتهي. أنشئ مفتاحاً جديداً وضعه في OPENAI_API_KEY داخل Render ثم أعد النشر.'});
-   if(upstream.status===403)return res.status(502).json({error:'حساب OpenAI رفض الطلب بسبب الصلاحيات أو الفوترة. راجع إعدادات الحساب والفوترة.'});
-   if(upstream.status===404)return res.status(502).json({error:'نموذج الذكاء الاصطناعي المحدد غير متاح لهذا الحساب. راجع OPENAI_MODEL في Render.'});
-   return res.status(upstream.status===429?429:502).json({error:upstream.status===429?'خدمة الذكاء الاصطناعي مشغولة حالياً. تحقق من حدود الاستخدام وحاول لاحقاً.':'تعذر الحصول على رد من خدمة المساعد. راجع إعدادات API وحالة الحساب.'});
+   console.error('[ADMIN_AGENT_API_ERROR] provider='+provider+' status='+upstream.status+' code='+apiCode.slice(0,100));
+   if(upstream.status===401)return res.status(502).json({error:'مفتاح مزود الذكاء الاصطناعي غير صالح. راجع OPENROUTER_API_KEY في Render دون مشاركة المفتاح.'});
+   if(upstream.status===403)return res.status(502).json({error:'مزود الذكاء الاصطناعي رفض الطلب بسبب الصلاحيات أو سياسة النموذج.'});
+   if(upstream.status===404)return res.status(502).json({error:'النموذج المحدد غير متاح. راجع OPENROUTER_MODEL في Render.'});
+   if(upstream.status===402||upstream.status===429)return res.status(429).json({error:'النموذج المجاني في OpenRouter بلغ حد الاستخدام أو غير متاح مؤقتاً. حاول لاحقاً.'});
+   return res.status(502).json({error:'تعذر الحصول على رد من مزود الذكاء الاصطناعي. راجع إعدادات الخدمة.'});
   }
-  const answer=(data.output||[]).filter(x=>x.type==='message').flatMap(x=>x.content||[]).filter(x=>x.type==='output_text').map(x=>x.text||'').join('\n').trim();
+  const answer=String(data.choices?.[0]?.message?.content||'').trim();
   if(!answer)return res.status(502).json({error:'لم يصل رد نصي من المساعد. حاول مرة أخرى.'});
-  res.set('Cache-Control','no-store');res.json({answer,model:data.model||process.env.OPENAI_MODEL||'gpt-6.3-astra'});
+  res.set('Cache-Control','no-store');res.json({answer,model:data.model||model}); }catch(error){console.error('[ADMIN_AGENT_FAILED] '+String(error.message||'request failed').slice(0,180));res.status(502).json({error:'تعذر الاتصال بالمساعد حالياً. حاول مرة أخرى بعد قليل.'});}pt-6.3-astra'});
  }catch(error){console.error('[ADMIN_AGENT_FAILED] '+String(error.message||'request failed').slice(0,180));res.status(502).json({error:'تعذر الاتصال بالمساعد حالياً. حاول مرة أخرى بعد قليل.'});}
 });
 app.get('/api/admin/orders',adminOnly,async (_req,res)=>{
