@@ -24,6 +24,15 @@ services:
       - path: /*
         name: Cache-Control
         value: "no-cache"
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+      - path: /*
+        name: X-Permitted-Cross-Domain-Policies
+        value: none
+      - path: /*
+        name: X-DNS-Prefetch-Control
+        value: "off"
   - type: web
     runtime: static
     name: Tasahel-pro-max-
@@ -49,3 +58,12 @@ services:
       - path: /*
         name: Cache-Control
         value: "no-cache"
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+      - path: /*
+        name: X-Permitted-Cross-Domain-Policies
+        value: none
+      - path: /*
+        name: X-DNS-Prefetch-Control
+        value: "off"
