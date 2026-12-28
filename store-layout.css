@@ -179,3 +179,62 @@ button:focus-visible,a:focus-visible{outline:3px solid #a58bf3;outline-offset:3p
 .lab-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .lab-actions a{font-size:12px;text-decoration:none;color:#5537a2;border:1px solid #e4dcf5;border-radius:9px;padding:7px 10px}
 @media(max-width:680px){.lab-filter,.lab-cards{grid-template-columns:1fr}.lab-card{padding:13px}}
+
+
+/* Organized storefront: clear hierarchy, balanced spacing and responsive navigation */
+:root{--ts-radius:18px}
+body{line-height:1.55}
+.top{display:flex;flex-wrap:wrap;align-items:center;row-gap:8px}
+.top .brand{min-width:max-content}
+.top nav{flex:1 1 680px;min-width:0;flex-wrap:wrap;align-content:center;justify-content:flex-end;overflow:visible;white-space:normal;padding:3px 0}
+.top nav button{min-height:40px}
+.hero{isolation:isolate}
+.quick-access{padding:8px 0 2px}
+.quick-heading{align-items:center}
+.quick-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.quick-grid button{min-height:88px;align-content:center}
+.market-panel{align-items:stretch}
+.market-panel>.market-card{height:100%}
+#shop{scroll-margin-top:120px}
+#shop .section-head{padding:0 0 13px;border-bottom:1px solid var(--ts-line)}
+#shop .filters{align-items:center}
+#products.grid{align-items:stretch}
+#products .card{height:100%;display:flex;flex-direction:column;min-width:0}
+#products .product-art{height:clamp(140px,17vw,190px)}
+#products .info{display:flex;flex:1;flex-direction:column;gap:5px}
+#products .info button{margin-top:auto;min-height:44px}
+#products .info h3{overflow-wrap:anywhere}
+#products .smart-actions{flex-wrap:wrap}
+#products .smart-actions button{min-width:calc(50% - 4px);font-size:12px}
+.promo-inner{gap:20px}
+.promo-inner>div{flex:1 1 480px}
+.market-card,.weather-card,.diplomatic-wrap,.abroad-wrap,.travel-wrap,.hu-wrap,.lab-directory-card{padding:clamp(14px,2vw,22px)}
+#universityApplySection,#satelliteSection,#diplomaticDirectory,#travelAgenciesDirectory,#hajjUmrahSection,#sudaneseAbroadServices,#medicalConsultations,#sudanLabsDirectory,#sudanTelecomDirectory{scroll-margin-top:125px}
+#universityApplySection>.market-card,#satelliteSection>.market-card{border:1px solid var(--ts-line);border-radius:var(--ts-radius);box-shadow:var(--ts-shadow)}
+#diplomaticDirectory,#travelAgenciesDirectory,#hajjUmrahSection,#sudaneseAbroadServices,#medicalConsultations,#sudanLabsDirectory,#sudanTelecomDirectory{margin-block:24px}
+.footer{padding:34px 16px;line-height:2}
+@media(max-width:900px){
+ .top nav{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;flex:1 1 100%;padding:4px 1px 8px}
+ .top nav button{flex:0 0 auto}
+ .quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #products .product-art{height:150px}
+}
+@media(max-width:680px){
+ .top{position:sticky;top:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:7px 10px}
+ .top .brand{justify-content:center}
+ .top nav{width:100%;flex:0 0 auto;justify-content:flex-start;gap:6px}
+ .quick-heading{align-items:stretch}
+ .quick-search{width:100%}
+ .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .quick-grid button{min-height:78px;padding:10px}
+ .market-panel{margin-block:14px 20px}
+ #products .product-art{height:clamp(105px,34vw,145px)}
+ #products .info{padding:9px}
+ #products .smart-actions{gap:5px!important}
+ #products .smart-actions button{font-size:11px;padding:8px 4px!important}
+ .promo{margin-block:16px}
+}
+@media(max-width:360px){
+ .quick-grid{grid-template-columns:1fr}
+ #products .smart-actions button{min-width:100%}
+}
