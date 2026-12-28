@@ -27,9 +27,30 @@ function openService(id){
  const warning=document.createElement('div');warning.className='fw-warning';warning.textContent=item.warning;body.append(warning);
  modal.classList.add('open');modal.setAttribute('aria-hidden','false');
 }
+function addSudanFlag(){
+ if(document.getElementById('tasahelSudanFlag'))return;
+ if(!document.getElementById('tasahelSudanFlagStyles')){
+  const style=document.createElement('style');style.id='tasahelSudanFlagStyles';
+  style.textContent=`
+  #tasahelSudanFlag{position:fixed;left:12px;top:118px;z-index:80;width:78px;height:60px;pointer-events:none;filter:drop-shadow(0 4px 5px #0004)}
+  #tasahelSudanFlag .tsf-pole{position:absolute;left:5px;top:0;width:4px;height:58px;background:linear-gradient(90deg,#777,#eee,#777);border-radius:4px}
+  #tasahelSudanFlag .tsf-cloth{position:absolute;left:9px;top:3px;width:66px;height:44px;overflow:hidden;transform-origin:left center;animation:tsfWave 2.2s ease-in-out infinite;background:linear-gradient(to bottom,#d71920 0 33.33%,#fff 33.33% 66.66%,#050505 66.66% 100%);border-radius:1px 9px 5px 1px;box-shadow:inset -7px 0 9px #0002}
+  #tasahelSudanFlag .tsf-cloth:before{content:"";position:absolute;inset:0 auto 0 0;width:42%;background:#087a3d;clip-path:polygon(0 0,100% 50%,0 100%)}
+  @keyframes tsfWave{0%,100%{transform:perspective(100px) rotateY(-8deg) skewY(1deg);border-radius:1px 8px 5px 1px}50%{transform:perspective(100px) rotateY(13deg) skewY(-3deg);border-radius:1px 13px 3px 1px}}
+  @media(prefers-reduced-motion:reduce){#tasahelSudanFlag .tsf-cloth{animation:none}}
+  @media(max-width:600px){#tasahelSudanFlag{top:112px;left:7px;transform:scale(.82);transform-origin:top left}}
+  `;
+  document.head.append(style);
+ }
+ const flag=document.createElement('div');flag.id='tasahelSudanFlag';flag.setAttribute('role','img');flag.setAttribute('aria-label','علم السودان يرفرف');
+ const pole=document.createElement('span');pole.className='tsf-pole';
+ const cloth=document.createElement('span');cloth.className='tsf-cloth';
+ flag.append(pole,cloth);document.body.append(flag);
+}
 function build(){
- if(document.getElementById('familyWellness'))return;
+ if(document.getElementById('familyWellness')){addSudanFlag();return;}
  addStyles();
+ addSudanFlag();
  const section=document.createElement('section');section.id='familyWellness';
  section.innerHTML='<div class="fw-panel"><div class="fw-head"><div><span class="muted">HEALTH • FAMILY • COMMUNITY</span><h2>🌿 الصحة والأسرة والمجتمع</h2><p class="muted">بوابة للتوعية والإرشاد والوصول إلى الدعم المتخصص.</p></div></div><div class="fw-grid" id="fwGrid"></div><p class="fw-disclaimer">المحتوى للتثقيف العام ولا يُعد تشخيصاً أو بديلاً عن الطبيب أو الاختصاصي. لا تُجمع معلومات صحية حساسة عبر هذا القسم. ستُضاف بيانات المراكز وأرقام التواصل فقط بعد التحقق منها.</p></div><div class="fw-modal" id="fwModal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="تفاصيل الخدمة"><div class="fw-dialog"><div id="fwModalBody"></div><button type="button" class="fw-close" id="fwClose">إغلاق</button></div></div>';
  const grid=section.querySelector('#fwGrid');
