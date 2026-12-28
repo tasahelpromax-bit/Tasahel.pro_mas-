@@ -1161,40 +1161,74 @@ app.get('/api/currency-rates', async (_req,res) => {
 });
 
  
-// AI marketing assistant. The provider key stays on the server and is never sent to browsers.
+// AI marketing assistant. Provider keys stay on the server and are never sent to browsers.
 const marketingLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false });
 app.post('/api/marketing-assistant', marketingLimiter, async (req,res) => {
   const b=req.body||{};
   const goal=cleanText(b.goal,80), product=cleanText(b.product,220), audience=cleanText(b.audience,180);
   const platform=cleanText(b.platform,80), tone=cleanText(b.tone,80), details=cleanText(b.details,700);
   if(!goal || !product) return res.status(400).json({error:'حدد الهدف واكتب اسم المنتج أو الخدمة أولاً.'});
-  if(!process.env.OPENAI_API_KEY) return res.status(503).json({error:'مساعد الذكاء الاصطناعي غير مفعّل بعد. أضف OPENAI_API_KEY في Render ثم أعد النشر.'});
+
+  // Prefer OpenRouter when configured. Its free router selects an available free model.
+  // OPENROUTER_MODEL can override the default model without changing application code.
+  const useOpenRouter=!!process.env.OPENROUTER_API_KEY;
+  const apiKey=useOpenRouter?process.env.OPENROUTER_API_KEY:process.env.OPENAI_API_KEY;
+  if(!apiKey) return res.status(503).json({error:'مساعد الذكاء الاصطناعي غير مفعّل. أضف OPENROUTER_API_KEY في Render ثم أعد النشر.'});
+
+  const provider=useOpenRouter?'openrouter':'openai';
+  const endpoint=useOpenRouter
+    ? 'https://openrouter.ai/api/v1/chat/completions'
+    : 'https://api.openai.com/v1/chat/completions';
+  const model=useOpenRouter
+    ? (process.env.OPENROUTER_MODEL||'openrouter/free')
+    : (process.env.OPENAI_MODEL||'gpt-4o-mini');
+
   try {
-    const upstream=await fetch('https://api.openai.com/v1/chat/completions',{
+    const headers={
+      'Authorization':'Bearer '+apiKey,
+      'Content-Type':'application/json'
+    };
+    if(useOpenRouter) {
+      headers['HTTP-Referer']='https://tasahel-pro-max.onrender.com';
+      headers['X-Title']='Tasahel Pro Max';
+    }
+    const upstream=await fetch(endpoint,{
       method:'POST',
-      headers:{'Authorization':'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},
+      headers,
       body:JSON.stringify({
-        model:process.env.OPENAI_MODEL||'gpt-4o-mini',
+        model,
         temperature:0.7,
         max_tokens:850,
         messages:[
           {role:'system',content:'أنت مستشار تسويق رقمي محترف لمتجر Tasahel Pro Max. أجب بالعربية الواضحة المناسبة للسوق السوداني. قدم مخرجات عملية وجاهزة للنشر، وتجنب اختلاق أسعار أو خصومات أو ضمانات أو معلومات غير مذكورة. لا تطلب بيانات شخصية أو أسراراً. نظّم الإجابة بعنوان قصير ونص إعلاني وخطوة تسويقية مقترحة عند ملاءمة الطلب.'},
-          {role:'user',content:'الهدف: '+goal+'\nالمنتج/الخدمة: '+product+'\nالجمهور: '+(audience||'عملاء محتملون في السودان')+'\nالمنصة: '+(platform||'مناسب لأكثر من منصة')+'\nنبرة الإعلان: '+(tone||'احترافية وجذابة')+'\nتفاصيل إضافية: '+(details||'لا توجد')+'\nأنشئ محتوى تسويقياً عملياً ومناسباً لهذه البيانات.'}
+          {role:'user',content:'الهدف: '+goal+'\\nالمنتج/الخدمة: '+product+'\\nالجمهور: '+(audience||'عملاء محتملون في السودان')+'\\nالمنصة: '+(platform||'مناسب لأكثر من منصة')+'\\nنبرة الإعلان: '+(tone||'احترافية وجذابة')+'\\nتفاصيل إضافية: '+(details||'لا توجد')+'\\nأنشئ محتوى تسويقياً عملياً ومناسباً لهذه البيانات.'}
         ]
       }),
-      signal:AbortSignal.timeout(25000)
+      signal:AbortSignal.timeout(30000)
     });
     const data=await upstream.json().catch(()=>({}));
     if(!upstream.ok) {
-      const status=upstream.status===401||upstream.status===403?503:502;
-      return res.status(status).json({error:status===503?'تعذر التحقق من مفتاح خدمة الذكاء الاصطناعي في Render. راجع إعداد OPENAI_API_KEY.':'تعذر على خدمة الذكاء الاصطناعي إكمال الطلب الآن. حاول لاحقاً.'});
+      // Log only safe diagnostics; never log API keys or full request headers.
+      console.error('[AI_PROVIDER_ERROR] provider='+provider+' status='+upstream.status+
+        ' code='+String(data?.error?.code||data?.error?.type||'unknown').slice(0,100));
+      if(upstream.status===401||upstream.status===403)
+        return res.status(503).json({error:'تعذر التحقق من مفتاح '+(useOpenRouter?'OpenRouter':'OpenAI')+'. راجع المفتاح في Render.'});
+      if(upstream.status===402)
+        return res.status(503).json({error:'رصيد أو حد الاستخدام لدى مزود الذكاء الاصطناعي غير كافٍ حالياً.'});
+      if(upstream.status===429)
+        return res.status(503).json({error:'وصل مزود الذكاء الاصطناعي إلى حد الطلبات مؤقتاً. حاول بعد قليل.'});
+      return res.status(502).json({error:'مزود الذكاء الاصطناعي لم يكمل الطلب حالياً. حاول لاحقاً.'});
     }
     const answer=data?.choices?.[0]?.message?.content;
-    if(!answer) throw new Error('Empty AI response');
+    if(!answer) {
+      console.error('[AI_PROVIDER_EMPTY_RESPONSE] provider='+provider+' model='+model);
+      return res.status(502).json({error:'وصل رد فارغ من خدمة الذكاء الاصطناعي. حاول مرة أخرى.'});
+    }
     res.set('Cache-Control','no-store');
     res.json({answer:String(answer).slice(0,9000)});
-  } catch (_) {
-    res.status(502).json({error:'حدثت مشكلة أثناء الاتصال بمساعد التسويق. حاول مرة أخرى.'});
+  } catch (error) {
+    console.error('[AI_PROVIDER_CONNECTION_ERROR] provider='+provider+' message='+String(error?.name||'Error').slice(0,80));
+    res.status(502).json({error:'تعذر الاتصال بمزود الذكاء الاصطناعي حالياً. تحقق من الاتصال وحاول مرة أخرى.'});
   }
 });
 
