@@ -656,6 +656,9 @@ app.patch('/api/admin/order-risk-alerts/:id',adminOnly,async(req,res)=>{
 });
 
 const adminAgentLimiter=rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:'draft-7',legacyHeaders:false,message:{error:'وصلت إلى حد الاستخدام المؤقت للمساعد. حاول بعد قليل.'}});
+// Briefly cache the read-only store snapshot to reduce database work between chat turns.
+let adminAgentContextCache=null;
+let adminAgentContextCachedAt=0;
 app.get('/api/admin/agent/status',adminOnly,(_req,res)=>{res.set('Cache-Control','no-store');res.json({configured:Boolean(process.env.OPENROUTER_API_KEY||process.env.OPENAI_API_KEY),provider:process.env.OPENROUTER_API_KEY?'openrouter':'openai',model:process.env.OPENROUTER_API_KEY?(process.env.OPENROUTER_MODEL||'openrouter/free'):(process.env.OPENAI_MODEL||'gpt-4o-mini')});});
 app.post('/api/admin/agent/chat',adminOnly,adminAgentLimiter,async(req,res)=>{
  const useOpenRouter=!!process.env.OPENROUTER_API_KEY;
@@ -663,17 +666,22 @@ app.post('/api/admin/agent/chat',adminOnly,adminAgentLimiter,async(req,res)=>{
  if(!apiKey)return res.status(503).json({error:'المساعد الذكي غير مفعّل. أضف OPENROUTER_API_KEY في Render ثم أعد النشر.'});
  const message=cleanText(req.body?.message,2000);
  if(!message)return res.status(400).json({error:'اكتب سؤالك أولاً.'});
- const history=(Array.isArray(req.body?.history)?req.body.history.slice(-10):[]).filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.content==='string').map(x=>({role:x.role,content:x.content.slice(0,1500)}));
+ const history=(Array.isArray(req.body?.history)?req.body.history.slice(-4):[]).filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.content==='string').map(x=>({role:x.role,content:x.content.slice(0,700)}));
  try{
-  const [o,p,r,v,s,sec]=await Promise.all([
-   pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE status='جديد')::int AS new_count,COUNT(*) FILTER(WHERE status='قيد التجهيز')::int AS processing_count,COUNT(*) FILTER(WHERE status IN ('تم التسليم','مكتمل'))::int AS completed_count FROM orders"),
-   pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE active=true)::int AS active FROM products"),
-   pool.query("SELECT COUNT(*) FILTER(WHERE status='pending')::int AS pending FROM order_risk_alerts"),
-   pool.query("SELECT COUNT(*) FILTER(WHERE status='pending')::int AS pending FROM product_reviews"),
-   pool.query("SELECT currency,COALESCE(SUM(total),0)::numeric(14,2) AS revenue,COUNT(*)::int AS count FROM orders WHERE created_at>=NOW()-INTERVAL '7 days' GROUP BY currency"),
-   pool.query("SELECT event_type,COUNT(*)::int AS count FROM security_events WHERE created_at>=NOW()-INTERVAL '24 hours' GROUP BY event_type ORDER BY count DESC")
-  ]);
-  const context={orders:o.rows[0],products:p.rows[0],pendingRiskAlerts:Number(r.rows[0]?.pending||0),pendingReviews:Number(v.rows[0]?.pending||0),last7DaysSales:s.rows.map(x=>({currency:x.currency,revenue:String(x.revenue),orders:x.count})),securityEventsLast24Hours:sec.rows};
+  let context=adminAgentContextCache;
+  if(!context||Date.now()-adminAgentContextCachedAt>20000){
+   const [o,p,r,v,s,sec]=await Promise.all([
+    pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE status='جديد')::int AS new_count,COUNT(*) FILTER(WHERE status='قيد التجهيز')::int AS processing_count,COUNT(*) FILTER(WHERE status IN ('تم التسليم','مكتمل'))::int AS completed_count FROM orders"),
+    pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE active=true)::int AS active FROM products"),
+    pool.query("SELECT COUNT(*) FILTER(WHERE status='pending')::int AS pending FROM order_risk_alerts"),
+    pool.query("SELECT COUNT(*) FILTER(WHERE status='pending')::int AS pending FROM product_reviews"),
+    pool.query("SELECT currency,COALESCE(SUM(total),0)::numeric(14,2) AS revenue,COUNT(*)::int AS count FROM orders WHERE created_at>=NOW()-INTERVAL '7 days' GROUP BY currency"),
+    pool.query("SELECT event_type,COUNT(*)::int AS count FROM security_events WHERE created_at>=NOW()-INTERVAL '24 hours' GROUP BY event_type ORDER BY count DESC")
+   ]);
+   context={orders:o.rows[0],products:p.rows[0],pendingRiskAlerts:Number(r.rows[0]?.pending||0),pendingReviews:Number(v.rows[0]?.pending||0),last7DaysSales:s.rows.map(x=>({currency:x.currency,revenue:String(x.revenue),orders:x.count})),securityEventsLast24Hours:sec.rows};
+   adminAgentContextCache=context;
+   adminAgentContextCachedAt=Date.now();
+  }
   const instructions='أنت وكيل تشغيل ومراقبة متجر Tasahel Pro Max. أجب بالعربية الواضحة ما لم يطلب المدير لغة أخرى. استخدم بيانات المتجر المرفقة حصراً ولا تخترع أرقاماً أو عمليات تمت. ساعد في تشخيص أعطال التشغيل، قراءة أحداث الأمن، متابعة الطلبات والمنتجات والمبيعات والمخزون، إعداد ردود خدمة العملاء، وتحضير المحتوى التسويقي والتقارير. عند رصد مشكلة اشرح شدتها والدليل والخطوة الآمنة المقترحة، وميّز بين ما تم فحصه وما لم يتم. أنت حالياً مستشار تشخيص وتوصية: لا تدّع أنك أصلحت مشكلة أو نفذت إجراءً بنفسك.';
   const provider=useOpenRouter?'openrouter':'openai';
   const endpoint=useOpenRouter?'https://openrouter.ai/api/v1/chat/completions':'https://api.openai.com/v1/chat/completions';
@@ -681,7 +689,7 @@ app.post('/api/admin/agent/chat',adminOnly,adminAgentLimiter,async(req,res)=>{
   const messages=[{role:'system',content:instructions+'\\nملخص بيانات المتجر الحالي: '+JSON.stringify(context)},...history,{role:'user',content:message}];
   const headers={'Authorization':'Bearer '+apiKey,'Content-Type':'application/json'};
   if(useOpenRouter){headers['HTTP-Referer']='https://tasahel-pro-max.onrender.com';headers['X-Title']='Tasahel Pro Max';}
-  const upstream=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({model,messages,max_tokens:700,temperature:0.4}),signal:AbortSignal.timeout(45000)});
+  const upstream=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({model,messages,max_tokens:450,temperature:0.2}),signal:AbortSignal.timeout(30000)});
   const data=await upstream.json().catch(()=>({}));
   if(!upstream.ok){
    const apiCode=String(data.error?.code||data.error?.type||'unknown');
