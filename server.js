@@ -11,7 +11,16 @@ const app = express();
 // Render terminates TLS and forwards one trusted proxy hop.
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
-app.use(helmet());
+app.use(helmet({
+  // API service: send conservative browser security headers on every response.
+  strictTransportSecurity: { maxAge: 63072000, includeSubDomains: true, preload: true },
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  xContentTypeOptions: true,
+  xFrameOptions: { action: 'deny' },
+  crossOriginOpenerPolicy: { policy: 'same-origin' },
+  permittedCrossDomainPolicies: { permittedPolicies: 'none' },
+  dnsPrefetchControl: { allow: false }
+}));
 // Keep ordinary API payloads small. Only the authenticated PDF upload route may
 // receive a large JSON body (50 MiB PDF encoded as base64).
 const standardJsonParser = express.json({ limit: '2mb', strict: true });
@@ -148,7 +157,7 @@ app.use('/api/admin', (req, res, next) => {
 });
 const adminWriteLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 60,
+  limit: 30,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: { error: 'تم تجاوز عدد عمليات الإدارة مؤقتاً. انتظر قليلاً ثم حاول مجدداً.' }
@@ -461,7 +470,7 @@ app.get('/api/health', async (_req,res) => {
   catch (error) { queueSystemAlert('database-health','تعذر الاتصال بقاعدة البيانات','فشل فحص قاعدة البيانات في متجر Tasahel Pro Max.\nالوقت: '+new Date().toISOString()+'\nالسبب: '+String(error.message||'unknown').slice(0,300)); res.status(503).json({ok:false,database:'unavailable'}); }
 });
 
-const bookUploadLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false });
+const bookUploadLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false });
 app.get('/api/books', async (_req,res) => {
   try { const {rows}=await pool.query('SELECT id,title,description,file_name,file_size,created_at FROM library_books ORDER BY created_at DESC LIMIT 200'); res.set('Cache-Control','no-store'); res.json(rows); }
   catch (_) { res.status(500).json({error:'تعذر تحميل مكتبة الكتب'}); }
@@ -621,13 +630,13 @@ app.get('/api/orders/:id/track', orderLookupLimiter, async (req,res) => {
     res.json({id:order.id,customer_name:order.customer_name,status:order.status,total:order.total,currency:order.currency,created_at:order.created_at,items:order.items});
   } catch (_) { res.status(500).json({error:'تعذر الاستعلام عن الطلب حالياً'}); }
 });
-const adminLoginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مجدداً.' } });
+const adminLoginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 3, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'تم إيقاف محاولات الدخول مؤقتاً بعد عدة محاولات. انتظر 15 دقيقة ثم حاول مجدداً.' } });
 app.post('/api/admin/login', adminLoginLimiter, async (req,res) => {
   if (!ADMIN_PASSWORD) return res.status(503).json({error:'لم يتم إعداد كلمة مرور الإدارة على الخادم بعد'});
   const password=String(req.body?.password || '');
   const supplied=Buffer.from(password), expected=Buffer.from(ADMIN_PASSWORD);
   if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied,expected)) return res.status(401).json({error:'كلمة المرور غير صحيحة'});
-  const token=jwt.sign({role:'admin'},JWT_SECRET,{expiresIn:'8h',algorithm:'HS256',issuer:'tasahel-pro-max',audience:'tasahel-admin'});
+  const token=jwt.sign({role:'admin'},JWT_SECRET,{expiresIn:'1h',algorithm:'HS256',issuer:'tasahel-pro-max',audience:'tasahel-admin'});
   res.json({token,expiresIn:28800});
 });
 app.get('/api/admin/order-risk-alerts',adminOnly,async(_req,res)=>{
