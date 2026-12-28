@@ -338,6 +338,15 @@ async function initDb() {
 
 
 
+  await pool.query(`CREATE TABLE IF NOT EXISTS security_events (
+    id BIGSERIAL PRIMARY KEY,event_type TEXT NOT NULL,request_path TEXT NOT NULL DEFAULT '',
+    request_method TEXT NOT NULL DEFAULT '',status_code INTEGER NOT NULL DEFAULT 0,
+    ip_hash VARCHAR(64) NOT NULL DEFAULT '',user_agent TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query('CREATE INDEX IF NOT EXISTS security_events_created_idx ON security_events(created_at DESC)');
+  await pool.query('CREATE INDEX IF NOT EXISTS security_events_ip_created_idx ON security_events(ip_hash,created_at DESC)');
+
   // Log non-secret database identity after schema initialization to diagnose
   // mismatches between the Render database inspected manually and runtime.
   const diagnostic = await pool.query(`
@@ -386,6 +395,43 @@ function adminOnly(req,res,next) {
   }
 }
 function cleanText(v,max=300) { return String(v ?? '').trim().slice(0,max); }
+
+// Operational/security audit: record only status, route and hashed source IP.
+app.use((req,res,next)=>{
+  res.on('finish',()=>{
+    const status=Number(res.statusCode||0),route=String(req.path||'/').slice(0,180);
+    const suspicious=/\\.(env|git|sql|bak)(?:\\/|$)|wp-admin|phpmyadmin/i.test(route);
+    if(![401,403,429].includes(status)&&status<500&&!suspicious)return;
+    const ipHash=crypto.createHash('sha256').update(String(req.ip||'unknown')).digest('hex');
+    const eventType=suspicious?'suspicious_path':status===401?'auth_failure':status===403?'forbidden':status===429?'rate_limited':'server_error';
+    void (async()=>{
+      try{
+        await pool.query('INSERT INTO security_events(event_type,request_path,request_method,status_code,ip_hash,user_agent) VALUES($1,$2,$3,$4,$5,$6)',
+          [eventType,route,String(req.method||'').slice(0,10),status,ipHash,String(req.headers['user-agent']||'').slice(0,240)]);
+        if(['auth_failure','rate_limited','suspicious_path'].includes(eventType)){
+          const recent=await pool.query("SELECT COUNT(*)::int AS attempts FROM security_events WHERE ip_hash=$1 AND created_at>=NOW()-INTERVAL '10 minutes' AND event_type IN ('auth_failure','rate_limited','suspicious_path')",[ipHash]);
+          if(Number(recent.rows[0]?.attempts||0)>=5)queueSystemAlert('security-burst:'+ipHash,'تنبيه أمني: محاولات غير طبيعية',
+            'رصد النظام خمس محاولات أو أكثر خلال عشر دقائق. المسار الأخير: '+route+'، نوع الحدث: '+eventType+'، الوقت: '+new Date().toISOString()+'. تم حفظ بصمة مجهولة للمصدر دون تخزين عنوان IP الخام.');
+        }
+      }catch(error){console.error('[SECURITY_AUDIT_WRITE_FAILED] '+String(error.message||'').slice(0,160));}
+    })();
+  });
+  next();
+});
+app.get('/api/admin/monitoring/overview',adminOnly,async(_req,res)=>{
+  try{
+    const [db,events,latest,orders,products]=await Promise.all([
+      pool.query('SELECT 1 AS ok'),
+      pool.query("SELECT event_type,COUNT(*)::int AS count FROM security_events WHERE created_at>=NOW()-INTERVAL '24 hours' GROUP BY event_type ORDER BY count DESC"),
+      pool.query("SELECT id,event_type,request_path,request_method,status_code,user_agent,created_at FROM security_events ORDER BY created_at DESC LIMIT 20"),
+      pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE status='جديد')::int AS new_count FROM orders"),
+      pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE active=true)::int AS active FROM products")
+    ]);
+    res.set('Cache-Control','no-store');
+    res.json({status:'ok',database:db.rows[0]?.ok===1?'connected':'unknown',uptime_seconds:Math.floor(process.uptime()),node_version:process.version,checked_at:new Date().toISOString(),security_last_24h:events.rows,recent_events:latest.rows,orders:orders.rows[0],products:products.rows[0]});
+  }catch(error){console.error('[ADMIN_MONITORING_FAILED] '+String(error.message||'').slice(0,180));res.status(503).json({status:'degraded',database:'unavailable',error:'تعذر إكمال فحص المراقبة حالياً.'});}
+});
+
 const PUSH_CATEGORIES = ['offers','books','admin','updates'];
 const PUSH_SETTING_KEYS = PUSH_CATEGORIES.map(x=>'notify_'+x);
 function pushConfigured(){return Boolean(process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY);}
