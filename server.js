@@ -164,7 +164,7 @@ app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, limit: 180, standardHeade
 app.use((req,res,next)=>{
   res.on('finish',()=>{
     const status=Number(res.statusCode||0),route=String(req.path||'/').slice(0,180);
-    const suspicious=/\\.(env|git|sql|bak)(?:\\/|$)|wp-admin|phpmyadmin/i.test(route);
+    const suspicious=['.env','.git','.sql','.bak','wp-admin','phpmyadmin'].some(token=>route.toLowerCase().includes(token));
     if(![401,403,429].includes(status)&&status<500&&!suspicious)return;
     const ipHash=crypto.createHash('sha256').update(String(req.ip||'unknown')).digest('hex');
     const eventType=suspicious?'suspicious_path':status===401?'auth_failure':status===403?'forbidden':status===429?'rate_limited':'server_error';
