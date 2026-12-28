@@ -1,6 +1,7 @@
-const CACHE='tasahel-shell-v5';
-const SHELL=['/','/index.html','/manifest.json','/icon.svg','/logo.jpg','/satellite-monitoring.js'];
-self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)));self.skipWaiting()});
+const CACHE='tasahel-shell-v6';
+const SHELL=['/','/index.html','/manifest.json','/icon.svg','/logo.jpg','/satellite-monitoring.js','/university-admissions.js'];
+// A missing optional asset must not prevent the app shell from installing.
+self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL).catch(()=>{})));self.skipWaiting()});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))));self.clients.claim()});
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
