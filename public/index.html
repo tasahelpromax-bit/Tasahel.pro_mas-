@@ -409,6 +409,18 @@ async function adminAgent(){
  try{const status=await request('/admin/agent/status');$('agentStatus').innerHTML=status.configured?'🟢 الاتصال الذكي مهيأ — النموذج: '+esc(status.model):'<div class="notice">⚠️ المحادثة الذكية تحتاج إضافة OPENAI_API_KEY في إعدادات Render. لا تضع المفتاح في هذه الصفحة أو ترسله في المحادثة.</div>';}
  catch(e){$('agentStatus').textContent='تعذر التحقق من إعداد المساعد: '+e.message;}
 }
+
+async function adminMonitoring(){
+ const host=$('adminContent');
+ host.innerHTML='<h3>🛡️ مراقبة المتجر والأمن</h3><p class="muted">فحص صحة قاعدة البيانات ومدة تشغيل الخادم وأحداث الحماية خلال آخر 24 ساعة.</p><div id="monitorStatus" class="notice">جارٍ إجراء الفحص...</div><div id="monitorEvents"></div><button class="soft" type="button" onclick="adminMonitoring()">تحديث الفحص</button>';
+ try{
+  const d=await request('/admin/monitoring/overview');
+  const counts=(d.security_last_24h||[]).map(x=>'<div class="card"><b>'+esc(x.event_type)+'</b><div>'+Number(x.count||0)+'</div></div>').join('');
+  const events=(d.recent_events||[]).map(x=>'<div class="card"><b>'+esc(x.event_type)+'</b> · HTTP '+Number(x.status_code)+'<div class="muted">'+esc(x.request_method)+' '+esc(x.request_path)+' · '+esc(new Date(x.created_at).toLocaleString())+'</div></div>').join('');
+  $('monitorStatus').innerHTML='<b>حالة النظام: '+(d.status==='ok'?'🟢 يعمل':'🟠 يحتاج مراجعة')+'</b><p>قاعدة البيانات: '+esc(d.database)+'<br>مدة تشغيل الخادم: '+Math.floor(Number(d.uptime_seconds||0)/60)+' دقيقة<br>إصدار Node: '+esc(d.node_version)+'<br>الطلبات: '+Number(d.orders?.total||0)+' (جديدة: '+Number(d.orders?.new_count||0)+')<br>المنتجات: '+Number(d.products?.total||0)+' (نشطة: '+Number(d.products?.active||0)+')</p><h4>أحداث الأمن خلال 24 ساعة</h4><div class="grid">'+(counts||'<p>لا توجد أحداث مسجلة.</p>')+'</div>';
+  $('monitorEvents').innerHTML='<h4>أحدث الأحداث المسجلة</h4>'+(events||'<p class="muted">لا توجد أحداث مسجلة حتى الآن.</p>');
+ }catch(e){$('monitorStatus').innerHTML='<div class="error">'+esc(e.message)+'</div>';}
+}
 async function sendAdminAgentMessage(event){
  event.preventDefault();const field=$('agentMessage'),button=$('agentSendButton'),transcript=$('agentTranscript'),message=String(field.value||'').trim();if(!message)return;
  adminAgentHistory.push({role:'user',content:message});transcript.insertAdjacentHTML('beforeend','<p><b>أنت:</b> '+esc(message)+'</p>');field.value='';button.disabled=true;button.textContent='جارٍ التفكير...';
@@ -418,7 +430,7 @@ async function sendAdminAgentMessage(event){
 }
 
 async function adminLogin(){const password=prompt('أدخل كلمة مرور الإدارة');if(password===null)return;try{const d=await request('/admin/login',{method:'POST',body:JSON.stringify({password})});adminToken=d.token;adminPanel()}catch(e){alert(e.message)}}
-async function adminPanel(){try{const [orders,allProducts]=await Promise.all([request('/admin/orders'),request('/products')]);openModal('لوحة إدارة المتجر','<div class="stats"><div><strong>'+allProducts.length+'</strong><span class="muted">المنتجات</span></div><div><strong>'+orders.length+'</strong><span class="muted">الطلبات</span></div><div><strong>'+orders.filter(o=>o.status==='جديد').length+'</strong><span class="muted">طلبات جديدة</span></div></div><div class="tabs"><button class="primary" onclick="productForm()">إضافة منتج</button><button class="soft" onclick="adminProducts()">المنتجات</button><button class="soft" onclick="adminOrders()">الطلبات</button><button class="soft" onclick="adminCustomers()">العملاء</button><button class="soft" onclick="adminSellers()">البائعون والإعلانات</button><button class="soft" onclick="adminJobs()">💼 إدارة الوظائف</button><button class="soft" onclick="adminReviews()">⭐ تقييمات العملاء</button><button class="soft" onclick="settingsForm()">الإعدادات</button><button class="soft" onclick="adminReports()">التقارير</button><button class="soft" onclick="adminAgent()">🤖 مساعد المدير الذكي</button></div><div id="adminContent"></div>')}catch(e){adminToken='';alert(e.message)}}
+async function adminPanel(){try{const [orders,allProducts]=await Promise.all([request('/admin/orders'),request('/products')]);openModal('لوحة إدارة المتجر','<div class="stats"><div><strong>'+allProducts.length+'</strong><span class="muted">المنتجات</span></div><div><strong>'+orders.length+'</strong><span class="muted">الطلبات</span></div><div><strong>'+orders.filter(o=>o.status==='جديد').length+'</strong><span class="muted">طلبات جديدة</span></div></div><div class="tabs"><button class="primary" onclick="productForm()">إضافة منتج</button><button class="soft" onclick="adminProducts()">المنتجات</button><button class="soft" onclick="adminOrders()">الطلبات</button><button class="soft" onclick="adminCustomers()">العملاء</button><button class="soft" onclick="adminSellers()">البائعون والإعلانات</button><button class="soft" onclick="adminJobs()">💼 إدارة الوظائف</button><button class="soft" onclick="adminReviews()">⭐ تقييمات العملاء</button><button class="soft" onclick="settingsForm()">الإعدادات</button><button class="soft" onclick="adminReports()">التقارير</button><button class="soft" onclick="adminMonitoring()">🛡️ المراقبة والأمن</button><button class="soft" onclick="adminAgent()">🤖 مساعد المدير الذكي</button></div><div id="adminContent"></div>')}catch(e){adminToken='';alert(e.message)}}
 
 async function adminJobs(){
  const host=$('adminContent');
