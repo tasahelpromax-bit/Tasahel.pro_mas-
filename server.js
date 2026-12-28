@@ -160,6 +160,29 @@ app.use('/api/admin', (req, res, next) => {
   return next();
 });
 app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, limit: 180, standardHeaders: 'draft-7', legacyHeaders: false }));
+// Operational/security audit: record only status, route and hashed source IP.
+app.use((req,res,next)=>{
+  res.on('finish',()=>{
+    const status=Number(res.statusCode||0),route=String(req.path||'/').slice(0,180);
+    const suspicious=/\\.(env|git|sql|bak)(?:\\/|$)|wp-admin|phpmyadmin/i.test(route);
+    if(![401,403,429].includes(status)&&status<500&&!suspicious)return;
+    const ipHash=crypto.createHash('sha256').update(String(req.ip||'unknown')).digest('hex');
+    const eventType=suspicious?'suspicious_path':status===401?'auth_failure':status===403?'forbidden':status===429?'rate_limited':'server_error';
+    void (async()=>{
+      try{
+        await pool.query('INSERT INTO security_events(event_type,request_path,request_method,status_code,ip_hash,user_agent) VALUES($1,$2,$3,$4,$5,$6)',
+          [eventType,route,String(req.method||'').slice(0,10),status,ipHash,String(req.headers['user-agent']||'').slice(0,240)]);
+        if(['auth_failure','rate_limited','suspicious_path'].includes(eventType)){
+          const recent=await pool.query("SELECT COUNT(*)::int AS attempts FROM security_events WHERE ip_hash=$1 AND created_at>=NOW()-INTERVAL '10 minutes' AND event_type IN ('auth_failure','rate_limited','suspicious_path')",[ipHash]);
+          if(Number(recent.rows[0]?.attempts||0)>=5)queueSystemAlert('security-burst:'+ipHash,'تنبيه أمني: محاولات غير طبيعية',
+            'رصد النظام خمس محاولات أو أكثر خلال عشر دقائق. المسار الأخير: '+route+'، نوع الحدث: '+eventType+'، الوقت: '+new Date().toISOString()+'. تم حفظ بصمة مجهولة للمصدر دون تخزين عنوان IP الخام.');
+        }
+      }catch(error){console.error('[SECURITY_AUDIT_WRITE_FAILED] '+String(error.message||'').slice(0,160));}
+    })();
+  });
+  next();
+});
+
 const orderSubmitLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false });
 // Protect customer order/loyalty lookups from automated ID-and-phone guessing.
 const orderLookupLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'محاولات كثيرة للتحقق. انتظر 15 دقيقة ثم حاول مجدداً.' } });
@@ -396,28 +419,6 @@ function adminOnly(req,res,next) {
 }
 function cleanText(v,max=300) { return String(v ?? '').trim().slice(0,max); }
 
-// Operational/security audit: record only status, route and hashed source IP.
-app.use((req,res,next)=>{
-  res.on('finish',()=>{
-    const status=Number(res.statusCode||0),route=String(req.path||'/').slice(0,180);
-    const suspicious=/\\.(env|git|sql|bak)(?:\\/|$)|wp-admin|phpmyadmin/i.test(route);
-    if(![401,403,429].includes(status)&&status<500&&!suspicious)return;
-    const ipHash=crypto.createHash('sha256').update(String(req.ip||'unknown')).digest('hex');
-    const eventType=suspicious?'suspicious_path':status===401?'auth_failure':status===403?'forbidden':status===429?'rate_limited':'server_error';
-    void (async()=>{
-      try{
-        await pool.query('INSERT INTO security_events(event_type,request_path,request_method,status_code,ip_hash,user_agent) VALUES($1,$2,$3,$4,$5,$6)',
-          [eventType,route,String(req.method||'').slice(0,10),status,ipHash,String(req.headers['user-agent']||'').slice(0,240)]);
-        if(['auth_failure','rate_limited','suspicious_path'].includes(eventType)){
-          const recent=await pool.query("SELECT COUNT(*)::int AS attempts FROM security_events WHERE ip_hash=$1 AND created_at>=NOW()-INTERVAL '10 minutes' AND event_type IN ('auth_failure','rate_limited','suspicious_path')",[ipHash]);
-          if(Number(recent.rows[0]?.attempts||0)>=5)queueSystemAlert('security-burst:'+ipHash,'تنبيه أمني: محاولات غير طبيعية',
-            'رصد النظام خمس محاولات أو أكثر خلال عشر دقائق. المسار الأخير: '+route+'، نوع الحدث: '+eventType+'، الوقت: '+new Date().toISOString()+'. تم حفظ بصمة مجهولة للمصدر دون تخزين عنوان IP الخام.');
-        }
-      }catch(error){console.error('[SECURITY_AUDIT_WRITE_FAILED] '+String(error.message||'').slice(0,160));}
-    })();
-  });
-  next();
-});
 app.get('/api/admin/monitoring/overview',adminOnly,async(_req,res)=>{
   try{
     const [db,events,latest,orders,products]=await Promise.all([
