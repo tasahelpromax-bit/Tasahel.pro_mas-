@@ -34,9 +34,9 @@ function build(){
  section.innerHTML='<div class="fw-panel"><div class="fw-head"><div><span class="muted">HEALTH • FAMILY • COMMUNITY</span><h2>🌿 الصحة والأسرة والمجتمع</h2><p class="muted">بوابة للتوعية والإرشاد والوصول إلى الدعم المتخصص.</p></div></div><div class="fw-grid" id="fwGrid"></div><p class="fw-disclaimer">المحتوى للتثقيف العام ولا يُعد تشخيصاً أو بديلاً عن الطبيب أو الاختصاصي. لا تُجمع معلومات صحية حساسة عبر هذا القسم. ستُضاف بيانات المراكز وأرقام التواصل فقط بعد التحقق منها.</p></div><div class="fw-modal" id="fwModal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="تفاصيل الخدمة"><div class="fw-dialog"><div id="fwModalBody"></div><button type="button" class="fw-close" id="fwClose">إغلاق</button></div></div>';
  const grid=section.querySelector('#fwGrid');
  services.forEach(item=>{const card=document.createElement('article');card.className='fw-card';const icon=document.createElement('div');icon.className='fw-icon';icon.textContent=item.icon;const h=document.createElement('h3');h.textContent=item.title;const p=document.createElement('p');p.textContent=item.desc;const b=document.createElement('button');b.type='button';b.textContent='عرض الإرشادات';b.addEventListener('click',()=>openService(item.id));card.append(icon,h,p,b);grid.append(card)});
- const anchor=document.getElementById('universityApplySection');
+ const anchor=document.querySelector('.quick-access');
  if(anchor&&anchor.parentNode)anchor.insertAdjacentElement('afterend',section);
- else {const footer=document.querySelector('footer,.footer');if(footer)footer.insertAdjacentElement('beforebegin',section);else document.body.append(section)}
+ else {const hero=document.querySelector('.hero');if(hero&&hero.parentNode)hero.insertAdjacentElement('afterend',section);else document.body.insertBefore(section,document.body.firstChild)}
  const modal=section.querySelector('#fwModal');
  section.querySelector('#fwClose').addEventListener('click',()=>{modal.classList.remove('open');modal.setAttribute('aria-hidden','true')});
  modal.addEventListener('click',e=>{if(e.target===modal){modal.classList.remove('open');modal.setAttribute('aria-hidden','true')}});
