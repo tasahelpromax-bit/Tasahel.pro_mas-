@@ -1,3 +1,4 @@
+.skip-link{position:fixed;top:8px;right:8px;z-index:10000;transform:translateY(-160%);background:#fff;color:#24164f;border:2px solid #5637b8;border-radius:10px;padding:11px 15px;font-weight:800;text-decoration:none}.skip-link:focus{transform:translateY(0)}
 /* Tasahel Pro Max - responsive storefront layout */
 :root{--ts-ink:#182338;--ts-muted:#68758a;--ts-primary:#5637b8;--ts-accent:#8b6cf0;--ts-line:#e8e5f2;--ts-soft:#f7f5fc}
 html{scroll-behavior:smooth;scroll-padding-top:100px}
@@ -266,3 +267,37 @@ body{line-height:1.55}
 .hero-spark{position:absolute;color:#f4d995;font-size:30px}.spark-one{top:25px;right:22px}.spark-two{bottom:24px;left:17px}
 @media(max-width:760px){.service-groups{grid-template-columns:1fr;gap:12px}.service-group{padding:13px;border-radius:17px}.service-group-head h3{font-size:15px}.hero-decoration{display:none}.hero-highlights{gap:6px}.hero-highlights span{font-size:10px;padding:7px 9px}.service-group .quick-grid button{min-height:70px}}
 @media(max-width:390px){.service-group .quick-grid{grid-template-columns:1fr}.service-search-wrap{margin-top:14px}}
+
+
+/* Quality pass: keyboard access, readable controls, touch comfort and motion preferences. */
+:focus-visible{outline:3px solid #8b6cf0!important;outline-offset:3px!important}
+a,button,input,select,textarea{touch-action:manipulation}
+button,a{ -webkit-tap-highlight-color:transparent }
+button:disabled,[aria-disabled="true"]{opacity:.58;cursor:not-allowed}
+input,select,textarea{max-width:100%}
+img,video,iframe{max-width:100%}
+table{max-width:100%}
+main,section[id]{scroll-margin-top:110px}
+#shop{scroll-margin-top:110px}
+.top nav button{min-height:42px}
+.quick-grid button,.service-group .quick-grid button{min-height:68px}
+.market-card,.service-group,.hero,.promo{overflow-wrap:anywhere}
+.market-card :is(input,select,textarea),.service-group :is(input,select,textarea){min-height:44px}
+@media(max-width:760px){
+  .top{align-items:flex-start}
+  .top nav{width:100%;max-width:100%;padding-bottom:9px;overscroll-behavior-inline:contain}
+  .hero{width:calc(100% - 20px);margin:12px auto 16px;border-radius:18px}
+  .quick-access,.wrap{width:calc(100% - 20px)}
+  .market-card{padding:14px}
+  .section-head{align-items:flex-start;flex-wrap:wrap}
+  .market-prices-table{display:block;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
+}
+@media(max-width:390px){
+  .top .brand{font-size:20px}
+  .hero h1{font-size:29px}
+  button{padding:11px 13px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto!important}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
