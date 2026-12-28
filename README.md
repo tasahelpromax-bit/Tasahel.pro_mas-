@@ -24,3 +24,9 @@ Never commit real passwords, tokens, or database URLs.
 
 ## Important
 The API foundation is added, but the current browser interface still needs to be connected to these endpoints before customer orders and admin changes use the shared database. Bankak is manual transfer instructions only; this does not claim direct Bankak payment integration. No live exchange rate is assumed.
+
+
+## Official storefront
+Visit **Tasahel Pro Max**: https://tasahel-pro-max.onrender.com
+
+This is the official public storefront link. Use it when sharing or referencing the marketplace.
